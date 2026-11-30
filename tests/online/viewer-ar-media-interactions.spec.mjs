@@ -102,12 +102,12 @@ test.describe('Viewer: Camera Permission, MindAR Tracking, Media Autoplay & Inte
         await muteBtn.click();
         await expect(muteBtn).toHaveAttribute('aria-pressed', 'false');
 
-        // Test autoplay block recovery UI (#retry-media) on reload when browser blocks playback
+        // Test autoplay block recovery UI (#retry-media) when re-entering page while browser blocks playback
         await page.evaluate(() => {
             window.__forceAudioAutoplayBlock = true;
         });
-        await page.locator('#reader-menu summary').click();
-        await page.locator('#restart').click();
+        await page.locator('#contents').click();
+        await page.locator('#page-grid [data-page="0"]').click();
         await expect(page.locator('#retry-media')).toBeVisible();
         await page.evaluate(() => {
             window.__forceAudioAutoplayBlock = false;

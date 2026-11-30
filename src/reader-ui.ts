@@ -15,7 +15,6 @@ import {
     LayoutGrid,
     Moon,
     RefreshCw,
-    RotateCcw,
     Scan,
     ScanLine,
     Sun,
@@ -44,7 +43,6 @@ const icons = {
     LayoutGrid,
     Moon,
     RefreshCw,
-    RotateCcw,
     Scan,
     ScanLine,
     Volume2,
@@ -101,10 +99,21 @@ export function createReaderUI(choose: (index: number) => void) {
         if (!active) {
             if (loadingCompletion || host.hidden) return;
             loadingCompletion = finishLoadingAnimation(host, () => {
+                loadingCompletion = undefined;
                 main.dataset.loading = 'false';
                 host.hidden = true;
                 host.setAttribute('aria-busy', 'false');
                 scheduleStatusDismiss();
+                if (
+                    view === 'read' &&
+                    !document.querySelector('dialog[open]') &&
+                    (!document.activeElement ||
+                        document.activeElement === document.body ||
+                        document.activeElement === document.documentElement)
+                )
+                    document
+                        .querySelector<HTMLElement>('#viewport canvas')
+                        ?.focus({ preventScroll: true });
             });
             return;
         }

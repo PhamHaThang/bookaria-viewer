@@ -81,8 +81,8 @@ async function install(page, baseURL) {
     ).toBeVisible();
 }
 async function reopen(page) {
-    await page.locator('#reader-menu summary').click();
-    await page.locator('#restart').click();
+    await page.locator('#contents').click();
+    await page.locator('#page-grid [data-page="0"]').click();
     await expect(page.locator('#external-link')).toBeVisible();
 }
 

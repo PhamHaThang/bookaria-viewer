@@ -181,9 +181,6 @@ export class BookViewer {
             !this.book || this.index === this.book.pages.length - 1;
         get<HTMLButtonElement>('camera').disabled =
             this.embedded || !this.book?.pages.some((page) => page.marker.mode !== 'NONE');
-        get<HTMLButtonElement>('restart').disabled =
-            !this.runtime || (this.mode === 'ar' && !this.tracked);
-        get('restart').hidden = !this.runtime || (this.mode === 'ar' && !this.tracked);
         get('mute').hidden = !Object.values(this.book?.assets || {}).some(
             (asset) => asset.type === 'AUDIO' || asset.type === 'VIDEO',
         );
@@ -815,10 +812,6 @@ export class BookViewer {
         this.notice('');
     }
 
-    restart() {
-        if (this.runtime && (this.mode !== 'ar' || this.tracked)) this.runtime.start();
-    }
-
     private attachDOMListeners() {
         const on = (el: HTMLElement, event: string, handler: EventListener) => {
             el.addEventListener(event, handler);
@@ -872,10 +865,6 @@ export class BookViewer {
             this.primeAudio();
             get<HTMLDialogElement>('help-dialog').close();
             this.callbacks.onFallbackToReading?.();
-        });
-
-        on(get('restart'), 'click', () => {
-            this.restart();
         });
 
         on(get('feedback-dismiss'), 'click', () => this.notice(''));

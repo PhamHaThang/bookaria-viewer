@@ -22,7 +22,7 @@ export default defineConfig({
     },
     webServer: isLocal
         ? {
-              command: './node_modules/.bin/vite --port 5186',
+              command: 'pnpm dev --port 5186',
               url: 'https://localhost:5186',
               ignoreHTTPSErrors: true,
               reuseExistingServer: !process.env.CI,
