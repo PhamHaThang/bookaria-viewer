@@ -206,21 +206,32 @@ export function createReaderUI(choose: (index: number) => void) {
             helpReturnFocus.focus({ preventScroll: true });
         helpReturnFocus = null;
     });
-    for (const button of document.querySelectorAll<HTMLElement>('[data-close-dialog]'))
-        button.addEventListener('click', () => button.closest('dialog')?.close());
-    for (const modal of document.querySelectorAll('dialog'))
-        modal.addEventListener('click', (event) => {
-            if (event.target === modal) {
-                const box = modal.getBoundingClientRect();
-                if (
-                    event.clientX < box.left ||
-                    event.clientX > box.right ||
-                    event.clientY < box.top ||
-                    event.clientY > box.bottom
-                )
-                    modal.close();
-            }
-        });
+    if (!('commandForElement' in HTMLButtonElement.prototype)) {
+        for (const button of document.querySelectorAll<HTMLElement>('[data-close-dialog]'))
+            button.addEventListener('click', () => button.closest('dialog')?.close());
+    }
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+        const outside = (event: PointerEvent, modal: HTMLDialogElement) => {
+            const box = modal.getBoundingClientRect();
+            return (
+                event.clientX < box.left ||
+                event.clientX > box.right ||
+                event.clientY < box.top ||
+                event.clientY > box.bottom
+            );
+        };
+        for (const modal of document.querySelectorAll<HTMLDialogElement>(
+            'dialog[closedby="any"]',
+        )) {
+            let pressedOutside = false;
+            modal.addEventListener('pointerdown', (event) => {
+                pressedOutside = outside(event, modal);
+            });
+            modal.addEventListener('pointerup', (event) => {
+                if (pressedOutside && outside(event, modal)) modal.close();
+            });
+        }
+    }
     element('book-info').addEventListener('click', () => dialog('info-dialog'));
     element('info-menu').addEventListener('click', () => dialog('info-dialog'));
     element('report-menu').addEventListener('click', () => dialog('report-dialog'));
@@ -250,8 +261,13 @@ export function createReaderUI(choose: (index: number) => void) {
         if ((event.target as Element).closest('button')) menu.open = false;
     });
     const themeMedia = matchMedia('(prefers-color-scheme: dark)');
-    const applyTheme = (dark: boolean) => {
+    const colorSchemeMeta = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
+    const setColorSchemeMeta = (scheme: 'light dark' | 'light' | 'dark') => {
+        if (colorSchemeMeta) colorSchemeMeta.content = scheme;
+    };
+    const applyTheme = (dark: boolean, scheme?: 'light dark' | 'light' | 'dark') => {
         const root = document.documentElement;
+        if (scheme) setColorSchemeMeta(scheme);
         const label = dark ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối';
         const welcomeToggle = element<HTMLButtonElement>('welcome-theme');
         welcomeToggle.title = label;
@@ -278,16 +294,20 @@ export function createReaderUI(choose: (index: number) => void) {
         try {
             saved = localStorage.getItem('bookaria.theme');
         } catch {}
-        applyTheme(saved === 'dark' || (saved !== 'light' && themeMedia.matches));
+        const scheme = saved === 'dark' || saved === 'light' ? saved : 'light dark';
+        applyTheme(saved === 'dark' || (saved !== 'light' && themeMedia.matches), scheme);
     };
     syncTheme();
     themeMedia.addEventListener('change', syncTheme);
     window.addEventListener('storage', syncTheme);
     const toggleTheme = () => {
         const dark = !document.documentElement.classList.contains('dark');
-        applyTheme(dark);
+        const matchesSystem = dark === themeMedia.matches;
+        const scheme = matchesSystem ? 'light dark' : dark ? 'dark' : 'light';
+        applyTheme(dark, scheme);
         try {
-            localStorage.setItem('bookaria.theme', dark ? 'dark' : 'light');
+            if (matchesSystem) localStorage.removeItem('bookaria.theme');
+            else localStorage.setItem('bookaria.theme', dark ? 'dark' : 'light');
         } catch {}
     };
     element('theme').addEventListener('click', toggleTheme);

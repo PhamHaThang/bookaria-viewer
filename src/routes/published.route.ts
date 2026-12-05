@@ -75,13 +75,11 @@ export class PublishedRouteManager {
     private async checkAvailability() {
         if (this.checking || !this.versionId || !this.loadedSlug) return;
         this.checking = true;
-        const abort = new AbortController();
-        const deadline = setTimeout(() => abort.abort(), 15000);
         const expected = this.versionId;
         const slug = this.loadedSlug;
 
         try {
-            const current = await loadPublicInfo(slug, abort.signal);
+            const current = await loadPublicInfo(slug, AbortSignal.timeout(15000));
             if (this.versionId !== expected || this.loadedSlug !== slug) return;
             if (current.version.id !== expected) {
                 this.clearPublication(
@@ -98,7 +96,6 @@ export class PublishedRouteManager {
                 this.viewer.notice(error instanceof Error ? error.message : 'Không tải được sách.');
             }
         } finally {
-            clearTimeout(deadline);
             this.checking = false;
         }
     }

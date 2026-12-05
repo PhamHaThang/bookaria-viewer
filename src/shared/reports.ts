@@ -27,8 +27,7 @@ export function reportDeviceId(storage?: Pick<Storage, 'getItem' | 'setItem'>) {
 
 export async function reportBook(slug: string, input: ReportBookBody) {
     const body = ReportBookBodySchema.parse(input);
-    const controller = new AbortController();
-    const deadline = setTimeout(() => controller.abort(), 15000);
+    const signal = AbortSignal.timeout(15000);
     try {
         const response = await fetch(
             `${publicApiBase}/public/books/${SlugSchema.parse(slug)}/reports`,
@@ -39,7 +38,7 @@ export async function reportBook(slug: string, input: ReportBookBody) {
                 credentials: 'omit',
                 cache: 'no-store',
                 referrerPolicy: 'no-referrer',
-                signal: controller.signal,
+                signal,
             },
         );
         if (response.status === 201) {
@@ -80,12 +79,10 @@ export async function reportBook(slug: string, input: ReportBookBody) {
                 : 'Chưa gửi được báo cáo. Vui lòng thử lại sau.',
         );
     } catch (error) {
-        if (error instanceof TypeError || controller.signal.aborted)
+        if (error instanceof TypeError || signal.aborted)
             throw new Error(
                 'Chưa xác nhận được báo cáo đã gửi. Không tự gửi lại; hãy chờ rồi kiểm tra kết nối.',
             );
         throw error;
-    } finally {
-        clearTimeout(deadline);
     }
 }

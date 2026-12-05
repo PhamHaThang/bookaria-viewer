@@ -1,5 +1,8 @@
 try {
     const preference = localStorage.getItem('bookaria.theme');
+    const scheme = preference === 'dark' || preference === 'light' ? preference : 'light dark';
+    const meta = document.querySelector('meta[name="color-scheme"]');
+    if (meta) meta.setAttribute('content', scheme);
     document.documentElement.classList.toggle(
         'dark',
         preference === 'dark' ||

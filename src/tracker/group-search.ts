@@ -42,7 +42,7 @@ export class GroupSearch {
     private prioritize(group: number) {
         const position = this.natural.indexOf(group);
         if (position < 0) return;
-        this.order = [...this.natural].sort((left, right) => {
+        this.order = this.natural.toSorted((left, right) => {
             const a = this.natural.indexOf(left),
                 b = this.natural.indexOf(right);
             return Math.abs(a - position) - Math.abs(b - position) || b - a;

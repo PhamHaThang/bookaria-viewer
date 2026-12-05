@@ -531,6 +531,7 @@
 
             <dialog
                 id="contents-dialog"
+                closedby="any"
                 class="reader-dialog w-[min(850px,calc(100vw-32px))]"
                 aria-labelledby="contents-title"
             >
@@ -544,6 +545,8 @@
                     <button
                         class="reader-icon"
                         type="button"
+                        commandfor="contents-dialog"
+                        command="close"
                         data-close-dialog
                         aria-label="Đóng mục lục"
                     >
@@ -555,7 +558,7 @@
                     class="grid grid-cols-3 items-start gap-3 p-4 min-[601px]:grid-cols-[repeat(auto-fill,minmax(110px,1fr))] min-[601px]:gap-5 min-[601px]:p-6"
                 ></div>
             </dialog>
-            <dialog id="info-dialog" class="reader-dialog" aria-labelledby="info-title">
+            <dialog id="info-dialog" closedby="any" class="reader-dialog" aria-labelledby="info-title">
                 <div
                     class="sticky top-0 z-1 flex items-center justify-between gap-4 border-b border-reader-line bg-reader-surface px-5 py-4 [&_p]:mt-1 [&_p]:text-xs"
                 >
@@ -563,6 +566,8 @@
                     <button
                         class="reader-icon"
                         type="button"
+                        commandfor="info-dialog"
+                        command="close"
                         data-close-dialog
                         aria-label="Đóng thông tin sách"
                     >
@@ -590,7 +595,7 @@
                     </section>
                 </div>
             </dialog>
-            <dialog id="report-dialog" class="reader-dialog" aria-labelledby="report-title">
+            <dialog id="report-dialog" closedby="any" class="reader-dialog" aria-labelledby="report-title">
                 <div
                     class="sticky top-0 z-1 flex items-center justify-between gap-4 border-b border-reader-line bg-reader-surface px-5 py-4"
                 >
@@ -598,6 +603,8 @@
                     <button
                         class="reader-icon"
                         type="button"
+                        commandfor="report-dialog"
+                        command="close"
                         data-close-dialog
                         aria-label="Đóng báo cáo"
                     >
@@ -641,6 +648,7 @@
             </dialog>
             <dialog
                 id="help-dialog"
+                closedby="any"
                 class="reader-dialog max-h-[calc(100dvh-24px)] w-[min(680px,calc(100vw-24px))]"
                 aria-labelledby="help-title"
             >
@@ -653,6 +661,8 @@
                     <button
                         class="reader-icon"
                         type="button"
+                        commandfor="help-dialog"
+                        command="close"
                         data-close-dialog
                         aria-label="Đóng hướng dẫn"
                     >
@@ -724,6 +734,8 @@
                     <button
                         class="reader-button reader-primary min-w-28"
                         type="button"
+                        commandfor="help-dialog"
+                        command="close"
                         data-close-dialog
                     >
                         Đã hiểu
@@ -744,6 +756,7 @@
             </section>
             <dialog
                 id="external-link"
+                closedby="any"
                 class="reader-dialog max-h-[calc(100dvh-24px)] w-[min(440px,calc(100vw-32px))]"
                 aria-labelledby="external-link-title"
                 aria-describedby="external-link-description external-link-host"
@@ -753,6 +766,8 @@
                     <button
                         class="reader-icon shrink-0"
                         type="button"
+                        commandfor="external-link"
+                        command="close"
                         data-close-dialog
                         aria-label="Đóng liên kết bên ngoài"
                     >
@@ -775,6 +790,8 @@
                             id="dismiss-link"
                             type="button"
                             class="reader-button reader-outline"
+                            commandfor="external-link"
+                            command="close"
                             data-close-dialog
                             autofocus
                         >Ở lại sách</button>

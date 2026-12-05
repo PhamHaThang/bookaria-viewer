@@ -109,17 +109,10 @@ export class PreviewRouteManager {
 
                 this.availabilityTimer = setInterval(() => {
                     if (!this.viewer.getBook()) return;
-                    const pollAbort = new AbortController();
-                    const deadline = setTimeout(() => pollAbort.abort(), 15000);
-                    loadPreview(token, pollAbort.signal)
-                        .catch((error) => {
-                            if (
-                                this.loadedToken === token &&
-                                error instanceof PreviewUnavailableError
-                            )
-                                this.expire();
-                        })
-                        .finally(() => clearTimeout(deadline));
+                    loadPreview(token, AbortSignal.timeout(15000)).catch((error) => {
+                        if (this.loadedToken === token && error instanceof PreviewUnavailableError)
+                            this.expire();
+                    });
                 }, 60000);
 
                 return true;

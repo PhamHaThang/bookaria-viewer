@@ -45,22 +45,16 @@ export function readingDevice(agent: string): Device {
 }
 
 const sendEvents: Send = async (batch, final) => {
-    const controller = new AbortController();
-    const deadline = setTimeout(() => controller.abort(), 10000);
-    try {
-        await fetch(`${publicApiBase}/public/events`, {
-            method: 'POST',
-            body: JSON.stringify(batch),
-            headers: { 'Content-Type': 'application/json' },
-            credentials: 'omit',
-            cache: 'no-store',
-            referrerPolicy: 'no-referrer',
-            keepalive: final,
-            signal: controller.signal,
-        });
-    } finally {
-        clearTimeout(deadline);
-    }
+    await fetch(`${publicApiBase}/public/events`, {
+        method: 'POST',
+        body: JSON.stringify(batch),
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'omit',
+        cache: 'no-store',
+        referrerPolicy: 'no-referrer',
+        keepalive: final,
+        signal: AbortSignal.timeout(10000),
+    });
 };
 
 // Memory only: each opening gets a fresh session; failed batches are never replayed.
