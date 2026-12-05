@@ -335,8 +335,25 @@ export function createReaderUI(choose: (index: number) => void) {
             choose(next);
         }
     });
-    element('cover').addEventListener('error', () => {
-        element('cover').hidden = true;
+    const coverImage = element<HTMLImageElement>('cover');
+    const coverFrame = element('book-cover');
+    const syncCoverAspect = () => {
+        if (coverImage.naturalWidth > 0 && coverImage.naturalHeight > 0) {
+            const aspect = Math.min(
+                2.2,
+                Math.max(0.45, coverImage.naturalWidth / coverImage.naturalHeight),
+            );
+            coverFrame.style.setProperty('--cover-aspect', String(aspect));
+        }
+    };
+    coverImage.addEventListener('load', () => {
+        syncCoverAspect();
+        coverImage.hidden = false;
+        element('cover-fallback').hidden = true;
+    });
+    coverImage.addEventListener('error', () => {
+        coverFrame.style.removeProperty('--cover-aspect');
+        coverImage.hidden = true;
         element('cover-fallback').hidden = false;
     });
     element('page-strip').addEventListener(
@@ -479,9 +496,16 @@ export function createReaderUI(choose: (index: number) => void) {
             element('info-author').textContent =
                 `${info.author.displayName} — Phiên bản ${info.version.versionNo}`;
             if (info.coverUrl) {
-                element<HTMLImageElement>('cover').src = info.coverUrl;
-                element('cover').hidden = false;
-                element('cover-fallback').hidden = true;
+                coverFrame.style.removeProperty('--cover-aspect');
+                coverImage.src = info.coverUrl;
+                if (coverImage.complete && coverImage.naturalWidth > 0) {
+                    syncCoverAspect();
+                    coverImage.hidden = false;
+                    element('cover-fallback').hidden = true;
+                } else {
+                    coverImage.hidden = true;
+                    element('cover-fallback').hidden = false;
+                }
             }
         },
         cameraPermission(state: 'intro' | 'requesting' | 'denied' | 'error', message?: string) {

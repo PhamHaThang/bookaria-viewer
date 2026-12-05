@@ -189,12 +189,12 @@
                 >
                     <div
                         id="book-cover"
-                        class="relative grid h-(--cover-height) w-[calc(var(--cover-height)*0.75)] shrink-0 place-items-center overflow-hidden rounded-[6px_14px_14px_6px] border border-reader-line bg-white shadow-[0_12px_32px_#0000000d] [--cover-height:clamp(96px,24dvh,240px)] group-data-[ready=false]/reader:hidden min-[768px]:[--cover-height:clamp(180px,38dvh,420px)] [@media(max-height:600px)_and_(min-width:560px)]:[--cover-height:clamp(96px,calc(100dvh-184px),220px)]"
+                        class="relative grid aspect-[var(--cover-aspect)] w-[min(var(--cover-max-width),calc(var(--cover-height)*var(--cover-aspect)))] shrink-0 place-items-center overflow-hidden rounded-[6px_14px_14px_6px] border border-reader-line bg-reader-surface shadow-[0_14px_36px_rgba(0,0,0,0.12)] [--cover-aspect:0.75] [--cover-height:clamp(120px,28dvh,240px)] [--cover-max-width:min(72vw,240px)] group-data-[ready=false]/reader:hidden min-[768px]:[--cover-height:clamp(180px,42dvh,420px)] min-[768px]:[--cover-max-width:clamp(220px,38vw,400px)] dark:shadow-[0_18px_44px_rgba(0,0,0,0.45)] [@media(max-height:600px)_and_(min-width:560px)]:[--cover-height:clamp(96px,calc(100dvh-184px),220px)] [@media(max-height:600px)_and_(min-width:560px)]:[--cover-max-width:clamp(120px,36vw,240px)]"
                     >
-                        <img id="cover" alt="Bìa sách" hidden class="size-full object-contain">
+                        <img id="cover" alt="Bìa sách" hidden class="block size-full object-cover">
                         <img
                             id="cover-fallback"
-                            class="viewer-symbol h-auto w-[45%] max-w-24 object-contain"
+                            class="viewer-symbol h-auto w-[45%] max-w-24 object-contain dark:invert"
                             src="/brand/bookaria-symbol.svg"
                             alt=""
                             width="84"

@@ -222,6 +222,8 @@ export class BookViewer {
         get<HTMLButtonElement>('start').disabled = true;
         for (const id of ['controls', 'credits-section', 'publication-info', 'retry', 'cover'])
             get(id).hidden = true;
+        get('book-cover').style.removeProperty('--cover-aspect');
+        get<HTMLImageElement>('cover').removeAttribute('src');
         get('cover-fallback').hidden = false;
         this.controls();
     }
