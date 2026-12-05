@@ -29,8 +29,8 @@ export class ReadingNavigation {
         canvas.tabIndex = 0;
         canvas.addEventListener('pointerdown', this.pointerDown, true);
         canvas.addEventListener('pointermove', this.pointerMove, true);
-        canvas.addEventListener('pointerup', this.pointerUp, true);
-        canvas.addEventListener('pointercancel', this.pointerCancel);
+        window.addEventListener('pointerup', this.pointerUp, true);
+        window.addEventListener('pointercancel', this.pointerCancel);
         canvas.addEventListener('lostpointercapture', this.lostCapture);
         canvas.addEventListener('wheel', this.wheel, { capture: true, passive: true });
         window.addEventListener('keydown', this.keyDown);
@@ -78,13 +78,22 @@ export class ReadingNavigation {
     private wheel = () => {
         if (this.orbit) this.changed();
     };
+    private tapSlop(event: PointerEvent) {
+        return event.pointerType === 'touch' ? 12 : 4;
+    }
+    private capturePointer(pointerId: number) {
+        try {
+            this.canvas.setPointerCapture(pointerId);
+        } catch {}
+    }
     private pointerDown = (event: PointerEvent) => {
+        if (!this.down && this.blocked()) return;
         this.pointers.add(event.pointerId);
         if (this.down) {
             this.down.tap = false;
             return;
         }
-        if (this.pointers.size > 1 || this.blocked()) return;
+        if (this.pointers.size > 1) return;
         this.canvas.focus({ preventScroll: true });
         if (this.orbit) stopSceneOrbit(this.controls);
         const modified = event.shiftKey || event.ctrlKey || event.metaKey;
@@ -97,7 +106,7 @@ export class ReadingNavigation {
             tap: event.button === 0 && !this.space && !modified && !event.altKey,
         };
         if (!this.orbit) {
-            this.canvas.setPointerCapture(event.pointerId);
+            this.capturePointer(event.pointerId);
             return;
         }
         if (event.button === 1) {
@@ -115,7 +124,7 @@ export class ReadingNavigation {
             };
             this.controls.enabled = false;
             this.canvas.style.cursor = 'ns-resize';
-            this.canvas.setPointerCapture(event.pointerId);
+            this.capturePointer(event.pointerId);
             event.preventDefault();
             event.stopImmediatePropagation();
             return;
@@ -127,7 +136,10 @@ export class ReadingNavigation {
     };
     private pointerMove = (event: PointerEvent) => {
         if (this.down?.id !== event.pointerId) return;
-        if (Math.hypot(event.clientX - this.down.x, event.clientY - this.down.y) > 4) {
+        if (
+            Math.hypot(event.clientX - this.down.x, event.clientY - this.down.y) >
+            this.tapSlop(event)
+        ) {
             this.down.moved = true;
             if (this.orbit) this.changed();
         }
@@ -176,7 +188,7 @@ export class ReadingNavigation {
             return;
         const box = this.canvas.getBoundingClientRect();
         if (
-            Math.hypot(event.clientX - down.x, event.clientY - down.y) <= 4 &&
+            Math.hypot(event.clientX - down.x, event.clientY - down.y) <= this.tapSlop(event) &&
             event.clientX >= box.left &&
             event.clientX <= box.right &&
             event.clientY >= box.top &&
@@ -213,8 +225,8 @@ export class ReadingNavigation {
         this.blur();
         this.canvas.removeEventListener('pointerdown', this.pointerDown, true);
         this.canvas.removeEventListener('pointermove', this.pointerMove, true);
-        this.canvas.removeEventListener('pointerup', this.pointerUp, true);
-        this.canvas.removeEventListener('pointercancel', this.pointerCancel);
+        window.removeEventListener('pointerup', this.pointerUp, true);
+        window.removeEventListener('pointercancel', this.pointerCancel);
         this.canvas.removeEventListener('lostpointercapture', this.lostCapture);
         this.canvas.removeEventListener('wheel', this.wheel, true);
         window.removeEventListener('keydown', this.keyDown);

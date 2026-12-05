@@ -3,7 +3,7 @@ import { createExternalLinkDialog } from '../external-link';
 import type { ReaderNoticeOptions } from '../reader-feedback';
 import { createReaderUI, setMuteIcon } from '../reader-ui';
 import { AssetCache } from '../scene-core/asset-cache';
-import { audioPlaybackSlots } from '../scene-core/audio-slots';
+import { audioPlaybackSlots, videoPlaybackSlots } from '../scene-core/audio-slots';
 import type { PageRuntime } from '../scene-core/buildScene';
 import { MediaElementPool } from '../scene-core/MediaElementPool';
 import type { Stage } from '../scene-core/Stage';
@@ -791,8 +791,10 @@ export class BookViewer {
     }
 
     primeAudio() {
-        if (!this.muted && this.book)
+        if (!this.muted && this.book) {
             this.mediaPool.primeAudio(audioPlaybackSlots(this.book.pages));
+            this.mediaPool.primeVideo(videoPlaybackSlots(this.book.pages));
+        }
     }
 
     resetView() {

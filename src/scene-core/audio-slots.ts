@@ -23,3 +23,15 @@ export function audioPlaybackSlots(pages: readonly Pick<ManifestPage, 'settings'
     for (let i = 0; i < channels; i++) slots.add(`audio:${i}`);
     return slots;
 }
+
+/** Reserve a page's maximum video channels for gesture priming on mobile browsers. */
+export function videoPlaybackSlots(pages: readonly Pick<ManifestPage, 'scene'>[]) {
+    const slots = new Set<string>();
+    let channels = 0;
+    for (const page of pages) {
+        const videos = page.scene.objects.filter((object) => object.type === 'video');
+        channels = Math.max(channels, videos.length);
+    }
+    for (let i = 0; i < channels; i++) slots.add(`video:${i}`);
+    return slots;
+}

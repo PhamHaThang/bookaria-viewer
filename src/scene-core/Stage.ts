@@ -113,26 +113,19 @@ export class Stage {
         this.dirty = true;
         if (!this.runtime || !this.anchor.visible) return;
         const box = this.renderer.domElement.getBoundingClientRect();
+        if (box.width <= 0 || box.height <= 0) return;
+        this.anchor.updateMatrixWorld();
         const pointer = new THREE.Vector2(
             ((event.clientX - box.left) / box.width) * 2 - 1,
             (-(event.clientY - box.top) / box.height) * 2 + 1,
         );
         const raycaster = new THREE.Raycaster();
+        raycaster.params.Line.threshold = 0.03;
+        raycaster.params.Points.threshold = 0.03;
         raycaster.setFromCamera(pointer, this.camera);
-        for (const hit of raycaster.intersectObject(this.runtime.group, true)) {
-            let object: THREE.Object3D | null = hit.object;
-            let id: string | undefined;
-            let visible = true;
-            while (object) {
-                visible &&= object.visible;
-                if (object.userData.objectId) id = object.userData.objectId;
-                object = object.parent;
-            }
-            if (id && visible) {
-                this.runtime.tap(id, hit.uv);
-                break;
-            }
-        }
+        const picked = this.runtime.pickTap(raycaster.intersectObject(this.runtime.group, true));
+        this.runtime.retryMedia(picked?.id);
+        if (picked) this.runtime.tap(picked.id, picked.hit.uv);
     };
     setRuntime(runtime: PageRuntime | null, page?: ManifestPage) {
         this.dirty = true;
