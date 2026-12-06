@@ -246,6 +246,15 @@
     @apply hidden;
 }
 
+/* Lift the welcome status pill above the retry button so they never overlap. */
+[data-view="welcome"]:has(#retry:not([hidden])) .status-panel {
+    bottom: max(80px, calc(env(safe-area-inset-bottom) + 56px));
+}
+
+[data-view="welcome"]:has(#retry:not([hidden])) #welcome {
+    padding-bottom: max(148px, calc(var(--reader-safe-bottom) + 124px));
+}
+
 /* Keep one accessible retry action when the error panel occupies the footer. */
 #main:has(#feedback:not([hidden]) #feedback-retry:not([hidden])) #retry {
     @apply hidden;
