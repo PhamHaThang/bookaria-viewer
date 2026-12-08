@@ -15,6 +15,7 @@ import { loadBookshelf, type ShelfBook } from './bookshelf';
 
 export interface DiscoverUI {
     open(): void;
+    refresh(): void;
     dispose(): void;
 }
 
@@ -730,6 +731,19 @@ export function createDiscoverUI(options: {
                 renderOfflineScope();
             } else {
                 void fetchCatalog(1, false);
+            }
+        },
+        refresh() {
+            if (!activeOnHome) return;
+            syncOnlineAndTabs();
+            if (scope === 'offline') {
+                renderOfflineScope();
+            } else if (catalogBooks.length > 0) {
+                const hasActiveFilter = Boolean(queryText || activeFilterChips().length > 0);
+                const summary = hasActiveFilter
+                    ? `${totalCount.toLocaleString('vi-VN')} kết quả`
+                    : `${totalCount.toLocaleString('vi-VN')} cuốn sách`;
+                renderBooks(catalogBooks, summary, currentPage < totalPages);
             }
         },
         dispose() {

@@ -144,8 +144,11 @@ const viewer = new BookViewer({
     },
 });
 
+let discover: ReturnType<typeof createDiscoverUI> | null = null;
+
 const pwa = initPwa({
     onStatus: (message) => viewer.status(message),
+    onStorageCleared: () => discover?.refresh(),
 });
 
 publishedManager = new PublishedRouteManager(viewer, router, {
@@ -183,7 +186,7 @@ const qrScanner = createQrScannerDialog({
     },
 });
 
-const discover = createDiscoverUI({
+discover = createDiscoverUI({
     onOpenBook: (slug) => {
         void router.navigate(routePaths.published(slug));
     },
@@ -196,7 +199,7 @@ const discover = createDiscoverUI({
 router.register({
     id: ROUTE_IDS.HOME,
     pattern: '/',
-    handler: createHomeRoute(viewer, () => discover.open()),
+    handler: createHomeRoute(viewer, () => discover?.open()),
 });
 
 router.register({

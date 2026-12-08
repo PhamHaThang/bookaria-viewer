@@ -168,3 +168,12 @@ export function setBookOfflineFlag(
     const updated = existing.map((item) => (item.slug === slug ? { ...item, savedOffline } : item));
     return writeShelf(updated, storage);
 }
+
+export function clearAllOfflineFlags(storage: StorageLike | null = defaultStorage()): ShelfBook[] {
+    const existing = loadBookshelf(storage);
+    if (existing.every((item) => !item.savedOffline)) return existing;
+    return writeShelf(
+        existing.map((item) => ({ ...item, savedOffline: false })),
+        storage,
+    );
+}

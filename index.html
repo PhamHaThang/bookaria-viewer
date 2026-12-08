@@ -212,6 +212,17 @@
                         </button>
                         <div class="flex min-w-0 shrink-0 items-center gap-1.5 min-[480px]:gap-2">
                             <button
+                                id="home-storage-btn"
+                                type="button"
+                                class="reader-icon size-10 min-w-10 border border-reader-line bg-reader-surface"
+                                title="Bộ nhớ ứng dụng"
+                                aria-label="Quản lý bộ nhớ ứng dụng"
+                                aria-haspopup="dialog"
+                                hidden
+                            >
+                                <i data-icon="HardDrive"></i>
+                            </button>
+                            <button
                                 id="home-install-app"
                                 type="button"
                                 class="reader-button reader-outline size-10 min-h-10 min-w-10 shrink-0 p-0 text-xs min-[480px]:w-auto min-[480px]:gap-1.5 min-[480px]:px-3.5 min-[480px]:py-2"
@@ -1086,6 +1097,70 @@
                     >
                         Đã hiểu
                     </button>
+                </div>
+            </dialog>
+            <dialog
+                id="storage-dialog"
+                closedby="any"
+                class="reader-dialog w-[min(420px,calc(100vw-24px))]"
+                aria-labelledby="storage-dialog-title"
+            >
+                <div
+                    class="sticky top-0 z-1 flex items-center justify-between gap-4 border-b border-reader-line bg-reader-surface px-5 py-4"
+                >
+                    <h2 id="storage-dialog-title">Bộ nhớ ứng dụng</h2>
+                    <button
+                        class="reader-icon"
+                        type="button"
+                        commandfor="storage-dialog"
+                        command="close"
+                        data-close-dialog
+                        aria-label="Đóng bộ nhớ ứng dụng"
+                    >
+                        <i data-icon="X"></i>
+                    </button>
+                </div>
+                <div class="flex flex-col gap-4 p-5">
+                    <div class="rounded-2xl border border-reader-line bg-reader-hover/60 p-4">
+                        <p class="m-0 text-xs text-reader-muted">Dung lượng bộ nhớ đệm sách</p>
+                        <p
+                            id="storage-usage"
+                            class="mt-1 text-2xl font-semibold tracking-tight tabular-nums"
+                        >
+                            Đang kiểm tra…
+                        </p>
+                        <p id="storage-details" class="mt-1.5 text-xs text-reader-muted"></p>
+                    </div>
+                    <p class="m-0 text-xs leading-relaxed text-reader-muted">
+                        Xóa tài nguyên sách đã lưu tạm (mô hình 3D, hình ảnh, âm thanh và dữ liệu
+                        danh sách) để giải phóng dung lượng. Lõi ứng dụng vẫn được giữ nguyên.
+                    </p>
+                    <p
+                        id="storage-status"
+                        role="status"
+                        aria-live="polite"
+                        class="m-0 rounded-xl bg-success px-3.5 py-2.5 text-xs font-medium text-success-foreground"
+                        hidden
+                    ></p>
+                    <div class="mt-1 flex flex-col-reverse gap-2 min-[400px]:flex-row min-[400px]:justify-end">
+                        <button
+                            type="button"
+                            class="reader-button reader-outline min-h-11"
+                            commandfor="storage-dialog"
+                            command="close"
+                            data-close-dialog
+                        >
+                            Đóng
+                        </button>
+                        <button
+                            id="storage-clear-btn"
+                            type="button"
+                            class="reader-button min-h-11 border-reader-danger/25 bg-danger text-danger-foreground hover:opacity-90"
+                            disabled
+                        >
+                            <i data-icon="Trash2"></i>Xóa bộ nhớ đệm
+                        </button>
+                    </div>
                 </div>
             </dialog>
             <dialog

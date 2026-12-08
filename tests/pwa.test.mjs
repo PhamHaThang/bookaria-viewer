@@ -2,8 +2,18 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { loadBookshelf, recordOpenedBook, setBookOfflineFlag } from '../src/pwa/bookshelf.ts';
-import { collectPublishedBookUrls } from '../src/pwa/offline-book.ts';
+import {
+    clearAllOfflineFlags,
+    loadBookshelf,
+    recordOpenedBook,
+    setBookOfflineFlag,
+} from '../src/pwa/bookshelf.ts';
+import {
+    clearBookCaches,
+    collectPublishedBookUrls,
+    formatStorageBytes,
+    getPwaStorageStats,
+} from '../src/pwa/offline-book.ts';
 import { parseBookariaQrPath } from '../src/pwa/qr-scanner.ts';
 import { classifyRequest, isBypassRoutePath } from '../src/pwa/sw-policy.mjs';
 
@@ -320,4 +330,75 @@ test('parseBookariaQrPath parses published and preview Bookaria QR URLs and reje
     assert.equal(parseBookariaQrPath('https://viewer.bookaria.id.vn/preview/too-short'), null);
     assert.equal(parseBookariaQrPath('https://viewer.bookaria.id.vn/b/he-mat-troi/p/0'), null);
     assert.equal(parseBookariaQrPath('plain text'), null);
+});
+
+test('clearBookCaches removes media and API caches while preserving shell cache and clears offline flags', async () => {
+    const cacheMap = new Map([
+        ['bookaria-shell-abc123', ['/index.html', '/assets/index.js']],
+        [
+            'bookaria-media-v1',
+            ['https://media.bookaria.id.vn/a.glb', 'https://media.bookaria.id.vn/b.webp'],
+        ],
+        ['bookaria-api-v1', ['https://viewer.bookaria.id.vn/api/v1/public/books']],
+    ]);
+    const mockCaches = {
+        has: async (name) => cacheMap.has(name),
+        open: async (name) => ({
+            keys: async () => cacheMap.get(name) ?? [],
+            match: async () =>
+                new Response(new Uint8Array(1024), { headers: { 'content-length': '1024' } }),
+        }),
+        delete: async (name) => cacheMap.delete(name),
+    };
+
+    const before = await getPwaStorageStats(mockCaches);
+    assert.equal(before.mediaEntries, 2);
+    assert.equal(before.apiEntries, 1);
+    assert.equal(before.cacheBytes, 3072);
+
+    await clearBookCaches(mockCaches);
+    assert.equal(cacheMap.has('bookaria-shell-abc123'), true);
+    assert.equal(cacheMap.has('bookaria-media-v1'), false);
+    assert.equal(cacheMap.has('bookaria-api-v1'), false);
+
+    const after = await getPwaStorageStats(mockCaches);
+    assert.equal(after.mediaEntries, 0);
+    assert.equal(after.apiEntries, 0);
+    assert.equal(after.cacheBytes, 0);
+
+    const store = new Map();
+    const storage = {
+        getItem: (key) => store.get(key) ?? null,
+        setItem: (key, value) => store.set(key, value),
+    };
+    recordOpenedBook(
+        {
+            slug: 'he-mat-troi',
+            title: 'Hệ Mặt Trời',
+            description: null,
+            author: { id: '11111111-1111-4111-8111-111111111111', displayName: 'Bookaria' },
+            coverUrl: null,
+            language: 'vi',
+            ageMin: null,
+            ageMax: null,
+            version: {
+                id: '22222222-2222-4222-8222-222222222222',
+                versionNo: 1,
+                publishedAt: '2026-12-01T00:00:00.000Z',
+            },
+            manifestUrl: 'https://media.bookaria.id.vn/books/b1/v1/manifest.json',
+            pageCount: 4,
+            arPageCount: 1,
+            downloadBytes: 512,
+            printPdfUrl: null,
+        },
+        { savedOffline: true, now: 1000, storage },
+    );
+    assert.equal(loadBookshelf(storage)[0].savedOffline, true);
+    clearAllOfflineFlags(storage);
+    assert.equal(loadBookshelf(storage)[0].savedOffline, false);
+
+    assert.equal(formatStorageBytes(0), '0 B');
+    assert.equal(formatStorageBytes(512), '512 B');
+    assert.equal(formatStorageBytes(1024 * 1024 * 12.5), '12,5 MB');
 });

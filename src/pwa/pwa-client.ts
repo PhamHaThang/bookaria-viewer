@@ -1,10 +1,18 @@
-import { Check, createElement, Download } from 'lucide';
+import { Check, createElement, Download, Trash2 } from 'lucide';
 import type { PublicBook } from '../shared/contracts/dto.schema';
 import type { Manifest } from '../shared/contracts/manifest.schema';
-import { recordOpenedBook, setBookOfflineFlag } from './bookshelf';
+import {
+    clearAllOfflineFlags,
+    loadBookshelf,
+    recordOpenedBook,
+    setBookOfflineFlag,
+} from './bookshelf';
 import {
     cacheBookOffline,
+    clearBookCaches,
     collectPublishedBookUrls,
+    formatStorageBytes,
+    getPwaStorageStats,
     isBookCachedOffline,
     removeBookOffline,
 } from './offline-book';
@@ -39,7 +47,10 @@ function isIosSafari() {
     return isIos && isSafari;
 }
 
-export function initPwa(callbacks?: { onStatus?: (message: string) => void }): PwaController {
+export function initPwa(callbacks?: {
+    onStatus?: (message: string) => void;
+    onStorageCleared?: () => void;
+}): PwaController {
     const noop: PwaController = {
         setPublishedBook() {},
     };
@@ -101,6 +112,14 @@ export function initPwa(callbacks?: { onStatus?: (message: string) => void }): P
         .filter((el): el is HTMLButtonElement => el !== null);
     const iosDialog = document.getElementById('install-ios-dialog') as HTMLDialogElement | null;
     const saveOfflineButton = document.getElementById('save-offline') as HTMLButtonElement | null;
+    const storageButton = document.getElementById('home-storage-btn') as HTMLButtonElement | null;
+    const storageDialog = document.getElementById('storage-dialog') as HTMLDialogElement | null;
+    const storageUsageEl = document.getElementById('storage-usage');
+    const storageDetailsEl = document.getElementById('storage-details');
+    const storageStatusEl = document.getElementById('storage-status');
+    const storageClearBtn = document.getElementById(
+        'storage-clear-btn',
+    ) as HTMLButtonElement | null;
 
     // 1. Service Worker registration & controlled update banner
     let waitingWorker: ServiceWorker | null = null;
@@ -279,6 +298,73 @@ export function initPwa(callbacks?: { onStatus?: (message: string) => void }): P
                 ? 'Đã lưu sách để đọc ngoại tuyến.'
                 : 'Chưa lưu đủ tài nguyên ngoại tuyến. Hãy kiểm tra kết nối và thử lại.',
         );
+    });
+
+    // 4. PWA Storage management dialog (inspect & clear cached book resources)
+    let clearingStorage = false;
+
+    const refreshStorageDialog = async (statusMessage?: string) => {
+        if (storageUsageEl) storageUsageEl.textContent = 'Đang kiểm tra…';
+        if (storageDetailsEl) storageDetailsEl.textContent = '';
+        if (storageClearBtn) storageClearBtn.disabled = true;
+
+        const stats = await getPwaStorageStats();
+        const offlineBooks = loadBookshelf().filter((book) => book.savedOffline).length;
+        const hasCachedData = stats.mediaEntries > 0 || stats.apiEntries > 0 || offlineBooks > 0;
+
+        if (storageUsageEl) {
+            storageUsageEl.textContent = formatStorageBytes(stats.cacheBytes);
+        }
+        if (storageDetailsEl) {
+            const mediaText = `${stats.mediaEntries.toLocaleString('vi-VN')} tệp tài nguyên`;
+            const bookText = `${offlineBooks.toLocaleString('vi-VN')} sách đã lưu ngoại tuyến`;
+            storageDetailsEl.textContent = `${mediaText} · ${bookText}`;
+        }
+        if (storageStatusEl) {
+            storageStatusEl.textContent = statusMessage ?? '';
+            storageStatusEl.hidden = !statusMessage;
+        }
+        if (storageClearBtn) {
+            storageClearBtn.disabled = clearingStorage || !hasCachedData;
+            storageClearBtn.replaceChildren(
+                createElement(Trash2, { 'aria-hidden': 'true' }),
+                document.createTextNode(clearingStorage ? 'Đang dọn…' : 'Xóa bộ nhớ đệm'),
+            );
+        }
+    };
+
+    if (storageButton) {
+        storageButton.hidden = typeof caches === 'undefined';
+        storageButton.addEventListener('click', () => {
+            if (!storageDialog) return;
+            if (!storageDialog.open) storageDialog.showModal();
+            void refreshStorageDialog();
+        });
+    }
+
+    storageClearBtn?.addEventListener('click', async () => {
+        if (clearingStorage) return;
+        clearingStorage = true;
+        saveAbort?.abort();
+        saveAbort = null;
+        isSaving = false;
+        if (storageClearBtn) {
+            storageClearBtn.disabled = true;
+            storageClearBtn.replaceChildren(
+                createElement(Trash2, { 'aria-hidden': 'true' }),
+                document.createTextNode('Đang dọn…'),
+            );
+        }
+
+        await clearBookCaches();
+        clearAllOfflineFlags();
+        if (isSaved) {
+            isSaved = false;
+            renderOfflineButton('Lưu đọc ngoại tuyến', false, false);
+        }
+        clearingStorage = false;
+        callbacks?.onStorageCleared?.();
+        await refreshStorageDialog('Đã xóa toàn bộ bộ nhớ đệm sách và tài nguyên.');
     });
 
     return {
