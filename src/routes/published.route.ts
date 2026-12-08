@@ -4,6 +4,8 @@ import { ROUTE_IDS, routePaths } from '../router/routes';
 import type { RouteDefinition, RouteHandler } from '../router/types';
 import { BookUnavailableError, loadPublicInfo, loadPublished } from '../shared/api';
 import { SlugSchema } from '../shared/contracts/common.schema';
+import type { PublicBook } from '../shared/contracts/dto.schema';
+import type { Manifest } from '../shared/contracts/manifest.schema';
 import { startReadingEvents } from '../shared/reading-events';
 import type { BookViewer } from '../viewer/book-viewer';
 
@@ -16,6 +18,7 @@ const get = <T extends HTMLElement>(id: string) => {
 export class PublishedRouteManager {
     private viewer: BookViewer;
     private router: Router;
+    private onPublishedBookChange?: (book: { info: PublicBook; manifest: Manifest } | null) => void;
 
     private loadedSlug: string | null = null;
     private versionId = '';
@@ -26,9 +29,16 @@ export class PublishedRouteManager {
     private request: AbortController | null = null;
     private loadPromise: Promise<boolean> | null = null;
 
-    constructor(viewer: BookViewer, router: Router) {
+    constructor(
+        viewer: BookViewer,
+        router: Router,
+        options?: {
+            onPublishedBookChange?: (book: { info: PublicBook; manifest: Manifest } | null) => void;
+        },
+    ) {
         this.viewer = viewer;
         this.router = router;
+        this.onPublishedBookChange = options?.onPublishedBookChange;
 
         document.addEventListener('visibilitychange', () => {
             if (!document.hidden && this.loadedSlug) void this.checkAvailability();
@@ -60,6 +70,7 @@ export class PublishedRouteManager {
         this.viewer.status(message);
         this.loadedSlug = null;
         this.versionId = '';
+        this.onPublishedBookChange?.(null);
 
         get('main').dataset.ready = 'false';
         get<HTMLButtonElement>('start').disabled = true;
@@ -73,7 +84,9 @@ export class PublishedRouteManager {
     }
 
     private async checkAvailability() {
-        if (this.checking || !this.versionId || !this.loadedSlug) return;
+        if (this.checking || !this.versionId || !this.loadedSlug || navigator.onLine === false) {
+            return;
+        }
         this.checking = true;
         const expected = this.versionId;
         const slug = this.loadedSlug;
@@ -87,13 +100,13 @@ export class PublishedRouteManager {
                 );
             }
         } catch (error) {
-            if (this.versionId === expected && this.loadedSlug === slug) {
-                this.clearPublication(
-                    error instanceof BookUnavailableError
-                        ? 'Sách không còn khả dụng.'
-                        : 'Chưa kiểm tra được trạng thái sách. Bấm Thử tải lại để kết nối lại.',
-                );
-                this.viewer.notice(error instanceof Error ? error.message : 'Không tải được sách.');
+            if (
+                this.versionId === expected &&
+                this.loadedSlug === slug &&
+                error instanceof BookUnavailableError
+            ) {
+                this.clearPublication('Sách không còn khả dụng.');
+                this.viewer.notice(error.message);
             }
         } finally {
             this.checking = false;
@@ -130,6 +143,7 @@ export class PublishedRouteManager {
 
                 this.loadedSlug = slug;
                 this.versionId = info.version.id;
+                this.onPublishedBookChange?.({ info, manifest });
 
                 this.viewer.install(manifest, {
                     isPreview: false,
@@ -196,6 +210,7 @@ export class PublishedRouteManager {
         this.disposeReport = null;
         this.loadedSlug = null;
         this.versionId = '';
+        this.onPublishedBookChange?.(null);
     }
 
     getRoutes(): RouteDefinition[] {
