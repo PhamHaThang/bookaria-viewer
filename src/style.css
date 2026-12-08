@@ -99,8 +99,17 @@
         --reader-shadow: 0 8px 28px #00000030;
     }
 
+    html {
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
+        touch-action: pan-x pan-y;
+        overscroll-behavior: none;
+    }
     body {
         @apply m-0 min-w-80 overflow-hidden bg-reader-bg font-sans text-reader-ink accent-reader-primary;
+        touch-action: pan-x pan-y;
+        overscroll-behavior: none;
+        -webkit-tap-highlight-color: transparent;
     }
     dialog:modal {
         overscroll-behavior: contain;
@@ -129,6 +138,13 @@
     select,
     textarea {
         @apply min-h-11 w-full rounded-lg border border-reader-control-line bg-reader-surface px-3 py-2.5 text-sm text-reader-ink;
+    }
+    @media (pointer: coarse) {
+        input,
+        select,
+        textarea {
+            font-size: 16px;
+        }
     }
     select option {
         @apply bg-reader-surface text-reader-ink;
@@ -171,6 +187,21 @@
         animation: dialog-in 180ms cubic-bezier(0.16, 1, 0.3, 1);
     }
 }
+/* Clear iOS standalone top status-bar blur edge (even when env(safe-area-inset-top) is 0px under default status-bar-style). */
+.safe-header-top {
+    padding-top: env(safe-area-inset-top, 0px);
+}
+@media (pointer: coarse) {
+    .safe-header-top {
+        padding-top: calc(env(safe-area-inset-top, 0px) + 16px);
+    }
+}
+@media (max-height: 500px) {
+    .safe-header-top {
+        padding-top: env(safe-area-inset-top, 0px);
+    }
+}
+
 /* Native camera media and WebGL share one full-viewport coordinate space. */
 #viewport :is(canvas, .camera-video) {
     @apply absolute inset-0 block size-full;
@@ -258,6 +289,16 @@
 /* Keep one accessible retry action when the error panel occupies the footer. */
 #main:has(#feedback:not([hidden]) #feedback-retry:not([hidden])) #retry {
     @apply hidden;
+}
+
+/* Keep the PWA update pill cleanly clear of bottom controls, retry button, and feedback toast. */
+#main:has(#reader-bottom:not([hidden])) .pwa-update-bar,
+#main:has(#retry:not([hidden])) .pwa-update-bar {
+    bottom: max(84px, calc(env(safe-area-inset-bottom) + 76px));
+}
+
+#main:has(#feedback:not([hidden])) .pwa-update-bar {
+    bottom: max(156px, calc(env(safe-area-inset-bottom) + 148px));
 }
 
 /* Match Studio's LoadingScreen, including reduced-motion behavior via motion-safe. */

@@ -5,18 +5,23 @@ import {
     CircleAlert,
     CircleHelp,
     createElement,
+    Download,
     Ellipsis,
     ExternalLink,
     FileText,
     Flag,
     Focus,
     Hand,
+    Image,
     Info,
     LayoutGrid,
     Moon,
+    QrCode,
     RefreshCw,
     Scan,
     ScanLine,
+    SlidersHorizontal,
+    Smartphone,
     Sun,
     Volume2,
     VolumeX,
@@ -33,18 +38,23 @@ const icons = {
     CameraOff,
     CircleHelp,
     CircleAlert,
+    Download,
     FileText,
     Ellipsis,
     ExternalLink,
     Focus,
     Flag,
     Hand,
+    Image,
     Info,
     LayoutGrid,
     Moon,
+    QrCode,
     RefreshCw,
     Scan,
     ScanLine,
+    SlidersHorizontal,
+    Smartphone,
     Volume2,
     VolumeX,
     X,
@@ -262,12 +272,17 @@ export function createReaderUI(choose: (index: number) => void) {
     });
     const themeMedia = matchMedia('(prefers-color-scheme: dark)');
     const colorSchemeMeta = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
+    const themeColorMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
     const setColorSchemeMeta = (scheme: 'light dark' | 'light' | 'dark') => {
         if (colorSchemeMeta) colorSchemeMeta.content = scheme;
+    };
+    const setThemeColorMeta = (dark: boolean) => {
+        if (themeColorMeta) themeColorMeta.content = dark ? '#111113' : '#ffffff';
     };
     const applyTheme = (dark: boolean, scheme?: 'light dark' | 'light' | 'dark') => {
         const root = document.documentElement;
         if (scheme) setColorSchemeMeta(scheme);
+        setThemeColorMeta(dark);
         const label = dark ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối';
         const welcomeToggle = element<HTMLButtonElement>('welcome-theme');
         welcomeToggle.title = label;
@@ -439,7 +454,14 @@ export function createReaderUI(choose: (index: number) => void) {
             main.dataset.entry = 'empty';
             element('empty-entry').hidden = false;
             element('welcome').hidden = true;
+            element('retry').hidden = true;
             menu.open = false;
+        },
+        leaveEmpty() {
+            if (main.dataset.entry !== 'empty') return;
+            delete main.dataset.entry;
+            element('empty-entry').hidden = true;
+            element('welcome').hidden = false;
         },
         ready(
             book: { title: string; pages: ManifestPage[] },

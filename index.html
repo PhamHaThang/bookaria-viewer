@@ -4,8 +4,14 @@
         <meta charset="UTF-8">
         <link rel="icon" href="/favicon.svg?v=adaptive-1" type="image/svg+xml">
         <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+        <link rel="manifest" href="/manifest.webmanifest">
+        <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
         <meta name="color-scheme" content="light dark">
+        <meta name="theme-color" content="#ffffff">
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-status-bar-style" content="default">
+        <meta name="apple-mobile-web-app-title" content="Bookaria">
         <meta name="referrer" content="no-referrer">
         <meta name="robots" content="noindex,nofollow">
         <title>Bookaria — Đọc sách tương tác</title>
@@ -54,133 +60,345 @@
                 hidden
                 role="status"
                 aria-live="polite"
-                class="pointer-events-none absolute top-[max(86px,calc(env(safe-area-inset-top)+76px))] left-1/2 z-5 flex w-max max-w-[calc(100%-32px)] -translate-x-1/2 items-center gap-2 rounded-xl border border-reader-line bg-reader-surface/95 px-3 py-2 text-xs text-reader-ink shadow-reader"
+                class="pointer-events-none absolute top-[max(96px,calc(env(safe-area-inset-top)+88px))] left-1/2 z-5 flex w-max max-w-[calc(100%-32px)] -translate-x-1/2 items-center gap-2 rounded-xl border border-reader-line bg-reader-surface/95 px-3 py-2 text-xs text-reader-ink shadow-reader"
             >
                 <span aria-hidden="true" class="size-3.5 shrink-0 rounded-full border-2 border-reader-muted/30 border-t-reader-ink motion-safe:animate-spin"></span>
                 <span id="page-loading-message" class="min-w-0 truncate">Đang tải nội dung trang…</span>
             </div>
             <div id="viewport" hidden class="absolute inset-0 overflow-hidden bg-reader-bg"></div>
             <header
-                class="reader-header group-data-[entry=empty]/reader:hidden group-data-[view=camera-access]/reader:hidden pointer-events-none absolute top-[max(12px,env(safe-area-inset-top))] min-[601px]:top-[max(16px,env(safe-area-inset-top))] right-[max(12px,env(safe-area-inset-right))] left-[max(12px,env(safe-area-inset-left))] z-4 flex items-center justify-between gap-3 text-reader-ink min-[601px]:right-[max(20px,env(safe-area-inset-right))] min-[601px]:left-[max(20px,env(safe-area-inset-left))]"
+                class="reader-header safe-header-top group-data-[entry=empty]/reader:hidden group-data-[view=camera-access]/reader:hidden absolute inset-x-0 top-0 z-4 w-full bg-reader-bg text-reader-ink group-data-[view=ar]/reader:bg-reader-surface/95"
             >
                 <div
-                    class="reader-identity pointer-events-auto flex min-w-0 max-w-[min(55vw,440px)] items-center gap-1 rounded-2xl bg-reader-surface p-1 group-data-[view=ar]/reader:max-w-[min(440px,calc(100%-112px))]"
+                    class="mx-auto flex min-h-15 w-full max-w-[1180px] items-center justify-between gap-2 px-3 min-[400px]:min-h-16 min-[400px]:px-4 min-[601px]:min-h-[72px] min-[601px]:gap-3 min-[601px]:px-8"
                 >
-                    <button
-                        id="home-link"
-                        class="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-xl hover:bg-reader-hover [&>img]:h-[22px] [&>img]:w-8"
-                        type="button"
-                        aria-label="Bookaria - Về màn bắt đầu"
-                        title="Về màn bắt đầu"
+                    <div
+                        class="reader-identity flex min-w-0 flex-1 items-center gap-0.5 min-[601px]:gap-1"
                     >
-                        <img
-                            class="viewer-symbol object-contain dark:invert"
-                            src="/brand/bookaria-symbol.svg"
-                            alt="Bookaria"
-                            width="36"
-                            height="24"
+                        <button
+                            id="home-link"
+                            class="inline-flex min-h-10 shrink-0 cursor-pointer items-center justify-center rounded-lg px-1 transition-opacity duration-150 hover:opacity-80 group-data-[view=ar]/reader:size-11 group-data-[view=ar]/reader:rounded-full group-data-[view=ar]/reader:px-0 group-data-[view=ar]/reader:hover:bg-reader-hover group-data-[view=ar]/reader:hover:opacity-100 group-data-[view=read]/reader:size-11 group-data-[view=read]/reader:rounded-full group-data-[view=read]/reader:px-0 group-data-[view=read]/reader:hover:bg-reader-hover group-data-[view=read]/reader:hover:opacity-100"
+                            type="button"
+                            aria-label="Bookaria - Về màn bắt đầu"
+                            title="Về màn bắt đầu"
                         >
-                    </button>
-                    <button
-                        id="book-info"
-                        class="reader-button min-w-0 flex-col items-start gap-0.5 rounded-xl px-3 py-1 text-left"
-                        type="button"
-                        aria-haspopup="dialog"
+                            <img
+                                class="hidden h-4 w-auto object-contain min-[400px]:h-[18px] min-[601px]:h-[21px] group-data-[view=welcome]/reader:block dark:invert"
+                                src="/brand/bookaria-wordmark.svg"
+                                alt="Bookaria"
+                                width="136"
+                                height="20"
+                            >
+                            <img
+                                class="viewer-symbol h-[22px] w-8 object-contain group-data-[view=welcome]/reader:hidden dark:invert"
+                                src="/brand/bookaria-symbol.svg"
+                                alt="Bookaria"
+                                width="36"
+                                height="24"
+                            >
+                        </button>
+                        <button
+                            id="book-info"
+                            class="reader-button min-h-11 min-w-0 flex-col items-start gap-0.5 rounded-xl px-2 py-1 text-left min-[601px]:px-2.5 group-data-[view=welcome]/reader:hidden"
+                            type="button"
+                            aria-haspopup="dialog"
+                        >
+                            <span
+                                id="reader-title"
+                                class="block max-w-full truncate text-[15px] leading-tight font-semibold min-[601px]:text-base"
+                                >Bookaria</span
+                            ><span
+                                id="reader-context"
+                                class="block max-w-full truncate text-xs leading-tight text-reader-muted"
+                                >Sách tương tác</span
+                            >
+                        </button>
+                    </div>
+                    <div
+                        id="controls"
+                        class="flex shrink-0 items-center gap-1 group-data-[view=camera-access]/reader:hidden"
+                        hidden
                     >
                         <span
-                            id="reader-title"
-                            class="block max-w-full truncate text-sm font-semibold"
-                            >Bookaria</span
-                        ><span
-                            id="reader-context"
-                            class="block max-w-full truncate text-xs text-reader-muted"
-                            >Sách tương tác</span
+                            id="preview-badge"
+                            class="rounded-full bg-reader-hover px-2.5 py-1 text-xs font-medium text-reader-muted max-[600px]:hidden group-data-[view=welcome]/reader:hidden"
+                            hidden
+                            >Bản xem trước</span
                         >
-                    </button>
-                </div>
-                <div
-                    id="controls"
-                    class="pointer-events-auto flex min-w-0 items-center gap-1 rounded-2xl bg-reader-surface p-1 group-data-[view=camera-access]/reader:hidden"
-                    hidden
-                >
-                    <span
-                        id="preview-badge"
-                        class="px-2 text-xs text-reader-muted max-[600px]:hidden group-data-[view=welcome]/reader:hidden"
-                        hidden
-                        >Bản xem trước</span
-                    >
-                    <button
-                        id="mute"
-                        class="reader-icon"
-                        type="button"
-                        aria-label="Tắt tiếng"
-                        aria-pressed="false"
-                        title="Tắt tiếng"
-                    >
-                        <i data-icon="Volume2"></i>
-                    </button>
-                    <details id="reader-menu" class="relative">
-                        <summary
-                            class="reader-icon"
-                            aria-label="Thêm tùy chọn"
-                            title="Thêm tùy chọn"
+                        <button
+                            id="mute"
+                            class="reader-icon size-10 min-w-10"
+                            type="button"
+                            aria-label="Tắt tiếng"
+                            aria-pressed="false"
+                            title="Tắt tiếng"
                         >
-                            <i data-icon="Ellipsis"></i>
-                        </summary>
-                        <div
-                            class="absolute top-[calc(100%+8px)] right-0 w-60 rounded-[14px] border border-reader-line bg-reader-surface p-1.5 shadow-reader [&>button]:w-full [&>button]:justify-start [&>button]:rounded-lg"
-                        >
-                            <button
-                                id="reset"
-                                type="button"
-                                class="reader-button group-data-[view=welcome]/reader:hidden"
+                            <i data-icon="Volume2"></i>
+                        </button>
+                        <details id="reader-menu" class="relative">
+                            <summary
+                                class="reader-icon size-10 min-w-10"
+                                aria-label="Thêm tùy chọn"
+                                title="Thêm tùy chọn"
                             >
-                                <i data-icon="Focus"></i>Đặt lại góc nhìn
-                            </button>
-                            <button id="info-menu" type="button" class="reader-button">
-                                <i data-icon="Info"></i>Thông tin sách
-                            </button>
-                            <button
-                                id="report-menu"
-                                type="button"
-                                class="reader-button"
-                                aria-haspopup="dialog"
-                                hidden
+                                <i data-icon="Ellipsis"></i>
+                            </summary>
+                            <div
+                                class="absolute top-[calc(100%+10px)] right-0 w-60 rounded-2xl border border-reader-line bg-reader-surface p-1.5 shadow-reader [&>button]:w-full [&>button]:justify-start [&>button]:rounded-xl"
                             >
-                                <i data-icon="Flag"></i>Báo cáo
-                            </button>
-                            <button id="help-menu" type="button" class="reader-button">
-                                <i data-icon="CircleHelp"></i>Hướng dẫn đọc
-                            </button>
-                            <button id="theme" type="button" class="reader-button">
-                                <i data-icon="Moon"></i>Đổi sáng / tối
-                            </button>
-                        </div>
-                    </details>
+                                <button
+                                    id="reset"
+                                    type="button"
+                                    class="reader-button group-data-[view=welcome]/reader:hidden"
+                                >
+                                    <i data-icon="Focus"></i>Đặt lại góc nhìn
+                                </button>
+                                <button id="info-menu" type="button" class="reader-button">
+                                    <i data-icon="Info"></i>Thông tin sách
+                                </button>
+                                <button
+                                    id="report-menu"
+                                    type="button"
+                                    class="reader-button"
+                                    aria-haspopup="dialog"
+                                    hidden
+                                >
+                                    <i data-icon="Flag"></i>Báo cáo
+                                </button>
+                                <button id="help-menu" type="button" class="reader-button">
+                                    <i data-icon="CircleHelp"></i>Hướng dẫn đọc
+                                </button>
+                                <button id="save-offline" type="button" class="reader-button" hidden>
+                                    <i data-icon="Download"></i>Lưu đọc ngoại tuyến
+                                </button>
+                                <button id="install-app" type="button" class="reader-button" hidden>
+                                    <i data-icon="Smartphone"></i>Cài ứng dụng
+                                </button>
+                                <button id="theme" type="button" class="reader-button">
+                                    <i data-icon="Moon"></i>Đổi sáng / tối
+                                </button>
+                            </div>
+                        </details>
+                    </div>
                 </div>
             </header>
 
             <section
                 id="empty-entry"
-                class="flex h-full flex-col items-center justify-center gap-6 px-6 text-center"
-                aria-label="Bookaria"
+                class="flex h-full flex-col overflow-x-hidden overflow-y-auto overscroll-contain pb-[max(84px,calc(env(safe-area-inset-bottom)+72px))]"
+                aria-label="Khám phá sách Bookaria"
                 hidden
             >
-                <img
-                    src="/brand/bookaria-symbol.svg"
-                    alt="Bookaria"
-                    width="112"
-                    height="57"
-                    class="h-auto w-28 object-contain dark:invert"
+                <header
+                    id="home-header"
+                    class="safe-header-top sticky top-0 z-10 w-full bg-reader-bg"
                 >
-                <p class="max-w-[300px] text-sm leading-relaxed text-reader-muted text-balance">
-                    Mở liên kết sách hoặc quét QR trên bìa để bắt đầu.
-                </p>
+                    <div
+                        class="mx-auto flex min-h-15 w-full max-w-[1180px] items-center justify-between gap-2 px-3 min-[400px]:min-h-16 min-[400px]:px-4 min-[601px]:min-h-[72px] min-[601px]:gap-3 min-[601px]:px-8"
+                    >
+                        <button
+                            id="home-brand"
+                            type="button"
+                            aria-label="Bookaria - Khám phá sách"
+                            class="inline-flex min-h-10 shrink-0 cursor-pointer items-center rounded-lg px-1 transition-opacity hover:opacity-80"
+                        >
+                            <img
+                                src="/brand/bookaria-wordmark.svg"
+                                alt="Bookaria"
+                                width="136"
+                                height="20"
+                                class="h-4 w-auto object-contain min-[400px]:h-[18px] min-[601px]:h-[21px] dark:invert"
+                            >
+                        </button>
+                        <div class="flex min-w-0 shrink-0 items-center gap-1.5 min-[480px]:gap-2">
+                            <button
+                                id="home-install-app"
+                                type="button"
+                                class="reader-button reader-outline size-10 min-h-10 min-w-10 shrink-0 p-0 text-xs min-[480px]:w-auto min-[480px]:gap-1.5 min-[480px]:px-3.5 min-[480px]:py-2"
+                                title="Cài ứng dụng Bookaria"
+                                aria-label="Cài ứng dụng Bookaria"
+                                hidden
+                            >
+                                <i data-icon="Smartphone"></i>
+                                <span class="hidden min-[480px]:inline">Cài ứng dụng</span>
+                            </button>
+                            <button
+                                id="home-scan-qr"
+                                type="button"
+                                class="reader-button reader-primary min-h-10 shrink-0 gap-1.5 px-3 py-2 text-xs min-[400px]:px-3.5 min-[480px]:px-4"
+                            >
+                                <i data-icon="QrCode"></i>
+                                <span class="min-[480px]:hidden">Quét QR</span>
+                                <span class="hidden min-[480px]:inline">Quét mã QR</span>
+                            </button>
+                        </div>
+                    </div>
+                </header>
+
+                <div class="mx-auto flex w-full max-w-[1180px] flex-1 flex-col px-3 min-[400px]:px-4 min-[601px]:px-8">
+                    <div class="pt-3 pb-4 min-[601px]:pt-7 min-[601px]:pb-7">
+                        <h1 class="text-2xl leading-tight font-semibold tracking-tight min-[480px]:text-3xl min-[601px]:text-4xl">
+                            Khám phá sách
+                        </h1>
+                        <p class="mt-1.5 max-w-[56ch] text-[13px] leading-relaxed text-reader-muted min-[480px]:mt-2 min-[480px]:text-sm min-[601px]:text-[15px]">
+                            Tìm sách tương tác 3D và khám phá nội dung AR ngay trên trình duyệt.
+                        </p>
+                    </div>
+
+                    <div class="flex flex-col gap-2.5 min-[601px]:gap-3">
+                        <div class="flex flex-wrap items-center gap-2 min-[640px]:flex-nowrap min-[640px]:gap-2.5">
+                            <search class="min-w-0 basis-full min-[640px]:flex-1 min-[640px]:basis-auto">
+                                <form
+                                    id="home-search-form"
+                                    class="relative flex w-full items-center"
+                                >
+                                    <span
+                                        id="home-search-icon"
+                                        aria-hidden="true"
+                                        class="pointer-events-none absolute left-3.5 text-reader-muted [&_svg]:size-4"
+                                    ></span>
+                                    <label for="home-search-input" class="sr-only">
+                                        Tìm theo tên sách
+                                    </label>
+                                    <input
+                                        id="home-search-input"
+                                        type="search"
+                                        maxlength="100"
+                                        autocomplete="off"
+                                        placeholder="Tìm theo tên sách…"
+                                        class="min-h-11 w-full rounded-full border border-reader-line bg-reader-surface py-2 pr-10 pl-10 text-sm text-reader-ink placeholder:text-reader-muted"
+                                    >
+                                    <button
+                                        id="home-search-clear"
+                                        type="button"
+                                        aria-label="Xóa từ khóa"
+                                        class="reader-icon absolute right-1 size-9 min-w-9 text-reader-muted [&_svg]:size-4"
+                                        hidden
+                                    ></button>
+                                </form>
+                            </search>
+
+                            <label for="home-sort" class="sr-only">Sắp xếp sách</label>
+                            <select
+                                id="home-sort"
+                                class="min-h-11 min-w-0 flex-1 rounded-full border border-reader-line bg-reader-surface px-3.5 py-2 text-sm text-reader-ink min-[640px]:w-44 min-[640px]:flex-none min-[640px]:shrink-0 min-[640px]:px-4"
+                            >
+                                <option value="newest">Mới xuất bản</option>
+                                <option value="popular">Đọc nhiều</option>
+                            </select>
+
+                            <button
+                                id="home-filter-btn"
+                                type="button"
+                                aria-haspopup="dialog"
+                                class="reader-button reader-outline min-h-11 shrink-0 gap-1.5 px-3.5 text-sm min-[400px]:px-4"
+                            >
+                                <i data-icon="SlidersHorizontal"></i>
+                                <span id="home-filter-label">Bộ lọc</span>
+                            </button>
+                        </div>
+
+                        <fieldset
+                            id="home-active-filters"
+                            class="m-0 flex min-w-0 flex-wrap items-center gap-2 border-0 p-0"
+                            aria-label="Bộ lọc đang áp dụng"
+                            hidden
+                        ></fieldset>
+
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <fieldset
+                                class="m-0 flex flex-wrap items-center gap-1.5 border-0 p-0 min-[420px]:gap-2"
+                                aria-label="Bộ lọc nhanh"
+                            >
+                                <button
+                                    id="home-tab-all"
+                                    type="button"
+                                    aria-pressed="true"
+                                    data-active="true"
+                                    class="reader-button min-h-9 whitespace-nowrap border-reader-line px-3 py-1.5 text-xs min-[420px]:px-3.5 data-[active=true]:border-reader-primary data-[active=true]:bg-reader-primary data-[active=true]:text-reader-on-primary"
+                                >
+                                    Tất cả sách
+                                </button>
+                                <button
+                                    id="home-tab-offline"
+                                    type="button"
+                                    aria-pressed="false"
+                                    data-active="false"
+                                    class="reader-button min-h-9 whitespace-nowrap border-reader-line px-3 py-1.5 text-xs min-[420px]:px-3.5 data-[active=true]:border-reader-primary data-[active=true]:bg-reader-primary data-[active=true]:text-reader-on-primary"
+                                    hidden
+                                >
+                                    Ngoại tuyến
+                                </button>
+                            </fieldset>
+                            <p
+                                id="home-results-summary"
+                                role="status"
+                                aria-live="polite"
+                                class="whitespace-nowrap text-xs text-reader-muted"
+                                hidden
+                            ></p>
+                        </div>
+
+                        <p
+                            id="home-offline-banner"
+                            role="status"
+                            aria-live="polite"
+                            class="flex items-center gap-2 rounded-xl border border-reader-line bg-reader-surface px-3.5 py-2.5 text-xs text-reader-muted [&_svg]:size-4"
+                            hidden
+                        ></p>
+                    </div>
+
+                    <div class="mt-4 flex flex-1 flex-col min-[601px]:mt-6">
+                        <ul
+                            id="home-books-grid"
+                            aria-label="Danh sách sách công khai"
+                            class="m-0 grid list-none grid-cols-2 gap-x-3 gap-y-5 p-0 min-[480px]:gap-x-4 min-[480px]:gap-y-6 min-[601px]:gap-x-5 min-[601px]:gap-y-8 min-[768px]:grid-cols-3 min-[1024px]:grid-cols-4"
+                        ></ul>
+
+                        <div
+                            id="home-books-empty"
+                            class="my-auto flex flex-col items-center justify-center gap-3 py-14 text-center"
+                            hidden
+                        >
+                            <span
+                                id="home-empty-icon"
+                                aria-hidden="true"
+                                class="flex size-12 items-center justify-center rounded-2xl border border-reader-line bg-reader-surface text-reader-muted [&_svg]:size-5"
+                            ></span>
+                            <div class="space-y-1">
+                                <h2 id="home-empty-title" class="text-base font-semibold">
+                                    Chưa có sách để hiển thị
+                                </h2>
+                                <p
+                                    id="home-empty-message"
+                                    class="max-w-[36ch] text-sm leading-relaxed text-reader-muted"
+                                ></p>
+                            </div>
+                            <button
+                                id="home-empty-action"
+                                type="button"
+                                class="reader-button reader-outline mt-1 min-h-10 px-4 text-xs"
+                                hidden
+                            ></button>
+                        </div>
+
+                        <div class="mt-8 flex justify-center">
+                            <button
+                                id="home-load-more"
+                                type="button"
+                                class="reader-button reader-outline min-h-11 px-6 text-sm"
+                                hidden
+                            >
+                                Xem thêm sách
+                            </button>
+                        </div>
+                    </div>
+                </div>
             </section>
 
             <section
                 id="welcome"
-                class="flex h-full flex-col items-center overflow-y-auto overscroll-contain px-6 pt-[max(80px,calc(var(--reader-safe-top)+64px))] pb-[max(88px,calc(var(--reader-safe-bottom)+72px))] min-[768px]:px-10"
+                class="flex h-full flex-col items-center overflow-y-auto overscroll-contain px-5 pt-[max(92px,calc(var(--reader-safe-top)+80px))] pb-[max(88px,calc(var(--reader-safe-bottom)+72px))] min-[601px]:px-8 min-[601px]:pt-[max(96px,calc(var(--reader-safe-top)+84px))] min-[768px]:px-10"
                 aria-labelledby="title"
             >
                 <div
@@ -370,7 +588,7 @@
             <!-- Spin toggle adapted from Alfie Jones (MIT), matching Studio: https://toggles.dev/toggles/spin -->
             <button
                 id="welcome-theme"
-                class="reader-icon reader-outline absolute right-[max(24px,env(safe-area-inset-right))] bottom-[max(24px,env(safe-area-inset-bottom))] z-4 hidden shadow-reader group-data-[view=welcome]/reader:inline-flex group-data-[view=camera-access]/reader:inline-flex"
+                class="reader-icon reader-outline absolute right-[max(16px,env(safe-area-inset-right))] bottom-[max(16px,env(safe-area-inset-bottom))] z-4 hidden shadow-reader min-[601px]:right-[max(24px,env(safe-area-inset-right))] min-[601px]:bottom-[max(24px,env(safe-area-inset-bottom))] group-data-[view=welcome]/reader:inline-flex group-data-[view=camera-access]/reader:inline-flex"
                 type="button"
                 aria-label="Chuyển sang giao diện tối"
                 title="Chuyển sang giao diện tối"
@@ -426,30 +644,30 @@
             </div>
             <div
                 id="feedback"
-                class="group-data-[view=welcome]/reader:bottom-[max(80px,calc(env(safe-area-inset-bottom)+68px))] group-data-[view=welcome]/reader:max-h-[min(160px,30dvh)] group-data-[view=welcome]/reader:overflow-y-auto absolute right-3 bottom-[max(120px,calc(env(safe-area-inset-bottom)+110px))] z-5 flex w-[calc(100%-24px)] items-start gap-3 rounded-2xl border border-reader-line bg-reader-surface p-4 shadow-reader min-[601px]:right-[max(20px,env(safe-area-inset-right))] min-[601px]:w-[min(400px,calc(100%-40px))]"
+                class="group-data-[view=welcome]/reader:bottom-[max(84px,calc(env(safe-area-inset-bottom)+76px))] group-data-[view=welcome]/reader:max-h-[min(160px,30dvh)] group-data-[view=welcome]/reader:overflow-y-auto absolute bottom-[max(120px,calc(env(safe-area-inset-bottom)+110px))] left-1/2 z-5 flex w-[min(420px,calc(100%-24px))] -translate-x-1/2 items-center gap-3 rounded-2xl border border-reader-line bg-reader-surface py-2.5 pr-2 pl-4 shadow-reader min-[601px]:w-[min(440px,calc(100%-40px))]"
                 hidden
             >
-                <span id="feedback-icon" aria-hidden="true" class="mt-0.5 shrink-0 text-reader-danger [&>svg]:size-5"><i data-icon="CircleAlert"></i></span>
+                <span id="feedback-icon" aria-hidden="true" class="shrink-0 text-reader-danger [&>svg]:size-5"><i data-icon="CircleAlert"></i></span>
                 <p
                     id="error"
                     role="alert"
-                    class="min-w-0 flex-1 text-[13px] leading-relaxed wrap-anywhere"
+                    class="min-w-0 flex-1 py-1 text-[13px] leading-snug wrap-anywhere"
                 ></p>
                 <div
-                    class="flex items-center gap-1 has-[#retry-media:not([hidden])]:flex-col-reverse has-[#retry-media:not([hidden])]:items-end"
+                    class="flex shrink-0 items-center gap-1 has-[#retry-media:not([hidden])]:flex-col-reverse has-[#retry-media:not([hidden])]:items-end"
                 >
-                    <button id="feedback-retry" type="button" hidden class="reader-button">
+                    <button id="feedback-retry" type="button" hidden class="reader-button min-h-9 px-3 py-1.5 text-xs">
                         Thử lại
                     </button><button
                         id="retry-media"
                         type="button"
                         hidden
-                        class="reader-button border-reader-line text-xs"
+                        class="reader-button min-h-9 border-reader-line px-3 py-1.5 text-xs"
                     >
                         Chạm để bật âm thanh
                     </button><button
                         id="feedback-dismiss"
-                        class="reader-icon"
+                        class="reader-icon size-9 min-w-9"
                         type="button"
                         aria-label="Đóng thông báo"
                     >
@@ -814,6 +1032,205 @@
                 <summary>Nhật ký xem trước</summary>
                 <ol id="events"></ol>
             </details>
+            <div
+                id="pwa-update"
+                role="status"
+                aria-live="polite"
+                class="pwa-update-bar absolute bottom-[max(24px,env(safe-area-inset-bottom))] left-1/2 z-5 flex w-max max-w-[calc(100%-24px)] -translate-x-1/2 items-center gap-3 rounded-full border border-reader-line bg-reader-surface py-1.5 pr-1.5 pl-4 text-xs text-reader-ink shadow-reader"
+                hidden
+            >
+                <span>Đã có phiên bản Bookaria mới</span>
+                <button
+                    id="pwa-update-reload"
+                    type="button"
+                    class="reader-button reader-primary min-h-9 px-3.5 py-1.5 text-xs"
+                >
+                    Tải lại
+                </button>
+            </div>
+            <dialog
+                id="install-ios-dialog"
+                closedby="any"
+                class="reader-dialog w-[min(420px,calc(100vw-32px))]"
+                aria-labelledby="install-ios-title"
+            >
+                <div
+                    class="sticky top-0 z-1 flex items-center justify-between gap-4 border-b border-reader-line bg-reader-surface px-5 py-4"
+                >
+                    <h2 id="install-ios-title">Cài đặt Bookaria</h2>
+                    <button
+                        class="reader-icon"
+                        type="button"
+                        commandfor="install-ios-dialog"
+                        command="close"
+                        data-close-dialog
+                        aria-label="Đóng hướng dẫn cài đặt"
+                    >
+                        <i data-icon="X"></i>
+                    </button>
+                </div>
+                <div class="flex flex-col gap-4 p-5 text-sm leading-relaxed min-[601px]:p-6">
+                    <p class="reader-muted">
+                        Thêm Bookaria vào màn hình chính để mở sách nhanh hơn và đọc toàn màn hình.
+                    </p>
+                    <ol class="list-decimal space-y-2 pl-5">
+                        <li>Bấm nút <strong>Chia sẻ</strong> ở thanh công cụ Safari.</li>
+                        <li>Chọn <strong>Thêm vào Màn hình chính</strong> rồi bấm <strong>Thêm</strong>.</li>
+                    </ol>
+                    <button
+                        class="reader-button reader-primary mt-1 w-full"
+                        type="button"
+                        commandfor="install-ios-dialog"
+                        command="close"
+                        data-close-dialog
+                    >
+                        Đã hiểu
+                    </button>
+                </div>
+            </dialog>
+            <dialog
+                id="home-filter-dialog"
+                closedby="any"
+                class="reader-dialog w-[min(420px,calc(100vw-24px))]"
+                aria-labelledby="home-filter-title"
+            >
+                <div
+                    class="sticky top-0 z-1 flex items-center justify-between gap-4 border-b border-reader-line bg-reader-surface px-5 py-4"
+                >
+                    <h2 id="home-filter-title">Bộ lọc sách</h2>
+                    <button
+                        class="reader-icon"
+                        type="button"
+                        commandfor="home-filter-dialog"
+                        command="close"
+                        data-close-dialog
+                        aria-label="Đóng bộ lọc"
+                    >
+                        <i data-icon="X"></i>
+                    </button>
+                </div>
+                <form id="home-filter-form" class="flex flex-col gap-4 p-5">
+                    <label class="flex flex-col gap-1.5 text-sm font-medium" for="home-filter-topic">
+                        Chủ đề
+                        <select id="home-filter-topic" name="topic">
+                            <option value="">Tất cả chủ đề</option>
+                        </select>
+                    </label>
+                    <label class="flex flex-col gap-1.5 text-sm font-medium" for="home-filter-language">
+                        Ngôn ngữ
+                        <select id="home-filter-language" name="language">
+                            <option value="">Tất cả ngôn ngữ</option>
+                        </select>
+                    </label>
+                    <label class="flex flex-col gap-1.5 text-sm font-medium" for="home-filter-age">
+                        Độ tuổi
+                        <input
+                            id="home-filter-age"
+                            name="age"
+                            type="number"
+                            min="0"
+                            max="150"
+                            step="1"
+                            inputmode="numeric"
+                            placeholder="Tất cả độ tuổi (vd: 8)"
+                            class="min-h-11 w-full rounded-lg border border-reader-control-line bg-reader-surface px-3 py-2.5 text-sm font-normal text-reader-ink placeholder:text-reader-muted"
+                        >
+                    </label>
+                    <div class="mt-1 flex items-center justify-end gap-2">
+                        <button
+                            id="home-filter-reset"
+                            type="button"
+                            class="reader-button reader-outline min-h-11"
+                        >
+                            Đặt lại
+                        </button>
+                        <button type="submit" class="reader-button reader-primary min-h-11">
+                            Áp dụng bộ lọc
+                        </button>
+                    </div>
+                </form>
+            </dialog>
+            <dialog
+                id="qr-scanner-dialog"
+                closedby="any"
+                class="reader-dialog max-h-[calc(100dvh-24px)] w-[min(440px,calc(100vw-24px))]"
+                aria-labelledby="qr-scanner-title"
+            >
+                <div
+                    class="sticky top-0 z-1 flex items-center justify-between gap-4 border-b border-reader-line bg-reader-surface px-5 py-3.5"
+                >
+                    <h2 id="qr-scanner-title">Quét mã QR sách</h2>
+                    <button
+                        class="reader-icon"
+                        type="button"
+                        commandfor="qr-scanner-dialog"
+                        command="close"
+                        data-close-dialog
+                        aria-label="Đóng máy quét QR"
+                    >
+                        <i data-icon="X"></i>
+                    </button>
+                </div>
+                <div class="flex flex-col gap-3.5 p-4 min-[480px]:p-5">
+                    <div
+                        class="relative mx-auto grid aspect-square w-full max-w-[min(100%,46dvh)] place-items-center overflow-hidden rounded-2xl border border-reader-line bg-black/95 min-[480px]:max-w-full"
+                    >
+                        <video
+                            id="qr-video"
+                            playsinline
+                            muted
+                            class="block size-full object-cover"
+                            hidden
+                        ></video>
+                        <div
+                            id="qr-frame-overlay"
+                            aria-hidden="true"
+                            class="pointer-events-none absolute inset-0 grid place-items-center"
+                            hidden
+                        >
+                            <div
+                                class="size-[64%] rounded-2xl border-2 border-white/90 shadow-[0_0_0_9999px_rgba(0,0,0,0.42)]"
+                            ></div>
+                        </div>
+                        <p
+                            id="qr-error"
+                            role="alert"
+                            class="max-w-[28ch] px-6 text-center text-sm leading-relaxed text-white/90"
+                            hidden
+                        ></p>
+                    </div>
+                    <p
+                        id="qr-status"
+                        role="status"
+                        aria-live="polite"
+                        class="min-h-5 text-center text-xs leading-relaxed text-reader-muted"
+                    >
+                        Đang chuẩn bị camera…
+                    </p>
+                    <div class="flex flex-col gap-2 min-[420px]:flex-row min-[420px]:justify-end">
+                        <button
+                            id="qr-retry"
+                            type="button"
+                            class="reader-button reader-primary min-h-11"
+                            hidden
+                        >
+                            <i data-icon="RefreshCw"></i>Thử mở lại camera
+                        </button>
+                        <label
+                            for="qr-file-input"
+                            class="reader-button reader-outline min-h-11 cursor-pointer"
+                        >
+                            <i data-icon="Image"></i>Chọn ảnh mã QR
+                        </label>
+                        <input
+                            id="qr-file-input"
+                            type="file"
+                            accept="image/*"
+                            class="sr-only"
+                        >
+                    </div>
+                </div>
+            </dialog>
             <p id="camera-hint" hidden></p>
         </main>
         <script type="module" src="/src/main.ts"></script>

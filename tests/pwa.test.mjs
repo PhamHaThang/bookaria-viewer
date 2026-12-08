@@ -1,0 +1,323 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { test } from 'node:test';
+import { loadBookshelf, recordOpenedBook, setBookOfflineFlag } from '../src/pwa/bookshelf.ts';
+import { collectPublishedBookUrls } from '../src/pwa/offline-book.ts';
+import { parseBookariaQrPath } from '../src/pwa/qr-scanner.ts';
+import { classifyRequest, isBypassRoutePath } from '../src/pwa/sw-policy.mjs';
+
+const ORIGIN = 'https://bookaria-viewer.pages.dev';
+
+test('PWA SW policy caches app shell, vendor assets, and published navigations', () => {
+    assert.equal(
+        classifyRequest({ url: `${ORIGIN}/assets/index-abc123.js`, origin: ORIGIN }),
+        'shell-cache-first',
+    );
+    assert.equal(
+        classifyRequest({
+            url: `${ORIGIN}/vendor/mindar-1.2.5/mindar-image.prod.js`,
+            origin: ORIGIN,
+        }),
+        'shell-cache-first',
+    );
+    assert.equal(
+        classifyRequest({
+            url: `${ORIGIN}/vendor/draco-0.161.0/draco_decoder.wasm`,
+            origin: ORIGIN,
+        }),
+        'shell-cache-first',
+    );
+    assert.equal(
+        classifyRequest({ url: `${ORIGIN}/icons/icon-512.png`, origin: ORIGIN }),
+        'shell-cache-first',
+    );
+    assert.equal(
+        classifyRequest({ url: `${ORIGIN}/manifest.webmanifest`, origin: ORIGIN }),
+        'shell-cache-first',
+    );
+    assert.equal(
+        classifyRequest({ url: `${ORIGIN}/`, origin: ORIGIN, mode: 'navigate' }),
+        'navigation-network-first',
+    );
+    assert.equal(
+        classifyRequest({
+            url: `${ORIGIN}/b/he-mat-troi/p/2`,
+            origin: ORIGIN,
+            mode: 'navigate',
+        }),
+        'navigation-network-first',
+    );
+});
+
+test('PWA SW policy uses network-first for public book API and cache-first for immutable R2 media', () => {
+    assert.equal(
+        classifyRequest({
+            url: 'https://bookaria-backend.up.railway.app/api/v1/public/books/he-mat-troi',
+            origin: ORIGIN,
+        }),
+        'api-network-first',
+    );
+    assert.equal(
+        classifyRequest({
+            url: `${ORIGIN}/api/v1/public/books/dai-duong-xanh`,
+            origin: ORIGIN,
+        }),
+        'api-network-first',
+    );
+    assert.equal(
+        classifyRequest({
+            url: `${ORIGIN}/api/v1/public/books?sort=newest&page=1&limit=12`,
+            origin: ORIGIN,
+        }),
+        'api-network-first',
+    );
+    assert.equal(
+        classifyRequest({
+            url: 'https://media.bookaria.id.vn/books/abc/v1/manifest.json',
+            origin: ORIGIN,
+        }),
+        'media-cache-first',
+    );
+    assert.equal(
+        classifyRequest({
+            url: 'https://pub-123456.r2.dev/assets/model.glb',
+            origin: ORIGIN,
+        }),
+        'media-cache-first',
+    );
+});
+
+test('PWA SW policy strictly bypasses previews, embeds, signed URLs, POST telemetry, Range, and /sw.js', () => {
+    const networkOnlyCases = [
+        { url: `${ORIGIN}/sw.js` },
+        { url: `${ORIGIN}/preview/abc123`, mode: 'navigate' },
+        { url: `${ORIGIN}/embed`, mode: 'navigate' },
+        { url: `${ORIGIN}/embed/something`, mode: 'navigate' },
+        {
+            url: 'https://bookaria-backend.up.railway.app/api/v1/public/previews/token123',
+        },
+        {
+            url: 'https://bookaria-backend.up.railway.app/api/v1/public/events',
+            method: 'POST',
+        },
+        {
+            url: 'https://bookaria-backend.up.railway.app/api/v1/public/reports',
+            method: 'POST',
+        },
+        {
+            url: 'https://media.bookaria.id.vn/books/abc/v1/audio.mp3',
+            hasRange: true,
+        },
+        {
+            url: 'https://media.bookaria.id.vn/books/abc/v1/private.glb?X-Amz-Signature=deadbeef',
+        },
+        {
+            url: 'https://media.bookaria.id.vn/books/abc/v1/manifest.json',
+            clientPathname: '/preview/abc123',
+        },
+        {
+            url: 'https://media.bookaria.id.vn/books/abc/v1/manifest.json',
+            clientPathname: '/embed',
+        },
+        {
+            url: 'https://bookaria-backend.up.railway.app/api/v1/public/books/he-mat-troi',
+            hasAuth: true,
+        },
+        {
+            url: `${ORIGIN}/assets/index.js`,
+            isDev: true,
+        },
+    ];
+
+    for (const input of networkOnlyCases) {
+        assert.equal(
+            classifyRequest({ origin: ORIGIN, ...input }),
+            'network-only',
+            `Expected network-only for ${JSON.stringify(input)}`,
+        );
+    }
+
+    assert.equal(isBypassRoutePath('/preview/token'), true);
+    assert.equal(isBypassRoutePath('/embed'), true);
+    assert.equal(isBypassRoutePath('/b/he-mat-troi'), false);
+});
+
+test('collectPublishedBookUrls deduplicates immutable assets and excludes signed query URLs', () => {
+    const info = {
+        slug: 'he-mat-troi',
+        title: 'Hệ Mặt Trời',
+        description: null,
+        author: { id: '11111111-1111-4111-8111-111111111111', displayName: 'Bookaria' },
+        coverUrl: 'https://media.bookaria.id.vn/covers/c1.jpg',
+        language: 'vi',
+        ageMin: null,
+        ageMax: null,
+        version: {
+            id: '22222222-2222-4222-8222-222222222222',
+            versionNo: 1,
+            publishedAt: '2026-12-01T00:00:00.000Z',
+        },
+        manifestUrl: 'https://media.bookaria.id.vn/books/b1/v1/manifest.json',
+        pageCount: 1,
+        arPageCount: 1,
+        downloadBytes: 1024,
+        printPdfUrl: null,
+    };
+    const manifest = {
+        schemaVersion: 1,
+        bookId: '33333333-3333-4333-8333-333333333333',
+        version: 1,
+        title: 'Hệ Mặt Trời',
+        trackerEngine: 'mindar',
+        generatedAt: '2026-12-01T00:00:00.000Z',
+        targetGroups: [
+            {
+                group: 0,
+                mindUrl: 'https://media.bookaria.id.vn/books/b1/v1/group-0.mind',
+                pageIds: ['44444444-4444-4444-8444-444444444444'],
+            },
+        ],
+        pages: [
+            {
+                pageId: '44444444-4444-4444-8444-444444444444',
+                title: 'Trang 1',
+                aspect: 1.4,
+                imageUrl: 'https://media.bookaria.id.vn/books/b1/v1/p1.webp',
+                thumbnailUrl: 'https://media.bookaria.id.vn/books/b1/v1/p1-thumb.webp',
+                group: 0,
+                targetIndex: 0,
+                marker: { mode: 'IMAGE' },
+                settings: {},
+                scene: { schemaVersion: 1, objects: [], interactions: [] },
+            },
+        ],
+        assets: {
+            '55555555-5555-4555-8555-555555555555': {
+                type: 'MODEL_3D',
+                url: 'https://media.bookaria.id.vn/assets/sun.glb',
+                size: 512,
+            },
+            '66666666-6666-4666-8666-666666666666': {
+                type: 'AUDIO',
+                url: 'https://media.bookaria.id.vn/assets/signed.mp3?token=secret',
+                size: 256,
+            },
+        },
+        credits: [],
+    };
+
+    const urls = collectPublishedBookUrls(info, manifest);
+    assert.deepEqual(urls, [
+        'https://media.bookaria.id.vn/books/b1/v1/manifest.json',
+        'https://media.bookaria.id.vn/covers/c1.jpg',
+        'https://media.bookaria.id.vn/books/b1/v1/group-0.mind',
+        'https://media.bookaria.id.vn/books/b1/v1/p1.webp',
+        'https://media.bookaria.id.vn/books/b1/v1/p1-thumb.webp',
+        'https://media.bookaria.id.vn/assets/sun.glb',
+    ]);
+});
+
+test('PWA manifest and required PNG icons exist with valid metadata', () => {
+    const publicDir = path.resolve(import.meta.dirname, '../public');
+    const manifestPath = path.join(publicDir, 'manifest.webmanifest');
+    const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+
+    assert.equal(manifest.display, 'standalone');
+    assert.equal(manifest.start_url, '/');
+    assert.equal(manifest.scope, '/');
+    assert.ok(Array.isArray(manifest.icons) && manifest.icons.length >= 3);
+
+    for (const icon of manifest.icons) {
+        const iconPath = path.join(publicDir, icon.src.replace(/^\//, ''));
+        assert.equal(fs.existsSync(iconPath), true, `Missing PWA icon ${icon.src}`);
+    }
+});
+
+test('bookshelf records opened books with language and age, sorts offline-saved books first, and updates flags', () => {
+    const store = new Map();
+    const storage = {
+        getItem: (key) => store.get(key) ?? null,
+        setItem: (key, value) => store.set(key, value),
+    };
+    const makeInfo = (slug, title, overrides = {}) => ({
+        slug,
+        title,
+        description: null,
+        author: { id: '11111111-1111-4111-8111-111111111111', displayName: 'Bookaria' },
+        coverUrl: `https://media.bookaria.id.vn/covers/${slug}.jpg`,
+        language: 'vi',
+        ageMin: null,
+        ageMax: null,
+        version: {
+            id: '22222222-2222-4222-8222-222222222222',
+            versionNo: 1,
+            publishedAt: '2026-12-01T00:00:00.000Z',
+        },
+        manifestUrl: `https://media.bookaria.id.vn/books/${slug}/v1/manifest.json`,
+        pageCount: 6,
+        arPageCount: 2,
+        downloadBytes: 1024,
+        printPdfUrl: null,
+        ...overrides,
+    });
+
+    recordOpenedBook(makeInfo('book-a', 'Sách A', { language: 'en', ageMin: 6, ageMax: 10 }), {
+        now: 1000,
+        storage,
+    });
+    recordOpenedBook(makeInfo('book-b', 'Sách B'), { now: 2000, storage });
+    assert.deepEqual(
+        loadBookshelf(storage).map((b) => b.slug),
+        ['book-b', 'book-a'],
+    );
+
+    setBookOfflineFlag('book-a', true, storage);
+    const shelf = loadBookshelf(storage);
+    assert.deepEqual(
+        shelf.map((b) => ({ slug: b.slug, savedOffline: b.savedOffline })),
+        [
+            { slug: 'book-a', savedOffline: true },
+            { slug: 'book-b', savedOffline: false },
+        ],
+    );
+    assert.equal(shelf[0].language, 'en');
+    assert.equal(shelf[0].ageMin, 6);
+    assert.equal(shelf[0].ageMax, 10);
+
+    // Re-opening preserves savedOffline flag when omitted
+    recordOpenedBook(makeInfo('book-a', 'Sách A (Mới)'), { now: 3000, storage });
+    assert.equal(loadBookshelf(storage)[0].savedOffline, true);
+    assert.equal(loadBookshelf(storage)[0].title, 'Sách A (Mới)');
+});
+
+test('parseBookariaQrPath parses published and preview Bookaria QR URLs and rejects unsafe payloads', () => {
+    const validToken = 'a'.repeat(32);
+    assert.equal(
+        parseBookariaQrPath('https://viewer.bookaria.id.vn/b/he-mat-troi'),
+        '/b/he-mat-troi',
+    );
+    assert.equal(
+        parseBookariaQrPath('https://viewer.bookaria.id.vn/b/he-mat-troi?mode=ar&utm_source=print'),
+        '/b/he-mat-troi?mode=ar',
+    );
+    assert.equal(
+        parseBookariaQrPath('https://viewer.bookaria.id.vn/b/he-mat-troi/p/3'),
+        '/b/he-mat-troi/p/3',
+    );
+    assert.equal(
+        parseBookariaQrPath('https://viewer.bookaria.id.vn/b/he-mat-troi/ar/p/2'),
+        '/b/he-mat-troi/ar/p/2',
+    );
+    assert.equal(
+        parseBookariaQrPath(`https://viewer.bookaria.id.vn/preview/${validToken}?mode=ar`),
+        `/preview/${validToken}?mode=ar`,
+    );
+    assert.equal(parseBookariaQrPath('/b/dai-duong-xanh'), '/b/dai-duong-xanh');
+
+    assert.equal(parseBookariaQrPath('https://evil.example/login'), null);
+    assert.equal(parseBookariaQrPath('javascript:alert(1)'), null);
+    assert.equal(parseBookariaQrPath('https://viewer.bookaria.id.vn/preview/too-short'), null);
+    assert.equal(parseBookariaQrPath('https://viewer.bookaria.id.vn/b/he-mat-troi/p/0'), null);
+    assert.equal(parseBookariaQrPath('plain text'), null);
+});

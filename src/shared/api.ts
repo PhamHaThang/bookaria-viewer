@@ -1,4 +1,5 @@
-import { SlugSchema } from './contracts/common.schema';
+import { PublicBookCardSchema } from './contracts/api/public.schema';
+import { pagedResponse, SlugSchema } from './contracts/common.schema';
 import { PublicBookSchema } from './contracts/dto.schema';
 import { ManifestSchema } from './contracts/manifest.schema';
 
@@ -13,6 +14,39 @@ const publicOptions = (signal: AbortSignal): RequestInit => ({
     cache: 'no-store',
     referrerPolicy: 'no-referrer',
 });
+const PublicBooksResponseSchema = pagedResponse(PublicBookCardSchema);
+
+export interface PublicBooksFilter {
+    q?: string;
+    topic?: string;
+    language?: string;
+    age?: number;
+    sort?: 'newest' | 'popular';
+    page?: number;
+    limit?: number;
+}
+
+export async function loadPublicBooks(filter: PublicBooksFilter, signal: AbortSignal) {
+    const params = new URLSearchParams();
+    if (filter.q?.trim()) params.set('q', filter.q.trim());
+    if (filter.topic?.trim()) params.set('topic', filter.topic.trim());
+    if (filter.language?.trim()) params.set('language', filter.language.trim());
+    if (filter.age !== undefined && Number.isInteger(filter.age) && filter.age >= 0) {
+        params.set('age', String(filter.age));
+    }
+    params.set('sort', filter.sort ?? 'newest');
+    params.set('page', String(filter.page ?? 1));
+    params.set('limit', String(filter.limit ?? 12));
+    const response = await fetch(`${base}/public/books?${params.toString()}`, {
+        signal,
+        credentials: 'omit',
+        cache: 'no-store',
+        referrerPolicy: 'no-referrer',
+    });
+    if (!response.ok) throw new Error('Chưa tải được danh sách sách. Hãy thử lại.');
+    return PublicBooksResponseSchema.parse(await response.json());
+}
+
 export async function loadPublicInfo(slug: string, signal: AbortSignal) {
     const response = await fetch(
         `${base}/public/books/${encodeURIComponent(SlugSchema.parse(slug))}`,

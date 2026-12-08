@@ -1,3 +1,6 @@
+import { createDiscoverUI } from './pwa/discover-ui';
+import { initPwa } from './pwa/pwa-client';
+import { createQrScannerDialog } from './pwa/qr-scanner';
 import { Router } from './router/router';
 import { ROUTE_IDS, routePaths } from './router/routes';
 import { createEmbedRoute } from './routes/embed.route';
@@ -107,7 +110,11 @@ const viewer = new BookViewer({
         const previewToken = previewManager.getLoadedToken();
 
         if (publishedSlug) {
-            void router.navigate(routePaths.published(publishedSlug));
+            if (router.getCurrentMatch()?.pathname === routePaths.published(publishedSlug)) {
+                void router.navigate(routePaths.home());
+            } else {
+                void router.navigate(routePaths.published(publishedSlug));
+            }
         } else if (previewToken) {
             void router.navigate(routePaths.preview(previewToken));
         } else {
@@ -137,7 +144,13 @@ const viewer = new BookViewer({
     },
 });
 
-publishedManager = new PublishedRouteManager(viewer, router);
+const pwa = initPwa({
+    onStatus: (message) => viewer.status(message),
+});
+
+publishedManager = new PublishedRouteManager(viewer, router, {
+    onPublishedBookChange: (book) => pwa.setPublishedBook(book),
+});
 previewManager = new PreviewRouteManager(viewer, router);
 
 let activeBook = '';
@@ -154,6 +167,9 @@ router.beforeEach((to) => {
         viewer.clearBook();
         activeBook = identity;
     }
+    if (to.pathname !== '/') {
+        viewer.getUI().leaveEmpty();
+    }
     viewer.setEmbed(to.pathname === '/embed');
     viewer.getUI().setContext({
         isPreview: to.pathname.startsWith('/preview/') || to.pathname === '/embed',
@@ -161,11 +177,26 @@ router.beforeEach((to) => {
     });
 });
 
+const qrScanner = createQrScannerDialog({
+    onScanPath: (path) => {
+        void router.navigate(path);
+    },
+});
+
+const discover = createDiscoverUI({
+    onOpenBook: (slug) => {
+        void router.navigate(routePaths.published(slug));
+    },
+    onScanQr: () => {
+        qrScanner.open();
+    },
+});
+
 // Register routes
 router.register({
     id: ROUTE_IDS.HOME,
     pattern: '/',
-    handler: createHomeRoute(viewer),
+    handler: createHomeRoute(viewer, () => discover.open()),
 });
 
 router.register({
