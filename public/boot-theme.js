@@ -15,3 +15,17 @@ try {
     if (themeColor) themeColor.setAttribute('content', dark ? '#111113' : '#ffffff');
     document.documentElement.classList.toggle('dark', dark);
 }
+
+(() => {
+    const markStarted = (target) => {
+        if (target instanceof HTMLImageElement && target.closest('#reader-loading')) {
+            target.dataset.loadingStarted = String(performance.now());
+        }
+    };
+    document.addEventListener('load', (event) => markStarted(event.target), true);
+    document.addEventListener('DOMContentLoaded', () => {
+        for (const img of document.querySelectorAll('#reader-loading img')) {
+            if (img.complete) markStarted(img);
+        }
+    });
+})();

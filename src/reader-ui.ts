@@ -131,9 +131,16 @@ export function createReaderUI(choose: (index: number) => void) {
         }
         loadingCompletion?.();
         loadingCompletion = undefined;
+        const wasHidden = host.hidden;
         main.dataset.loading = 'true';
         host.hidden = false;
         host.setAttribute('aria-busy', 'true');
+        if (wasHidden) {
+            const now = String(performance.now());
+            for (const img of host.querySelectorAll<HTMLImageElement>('img')) {
+                if (img.src.endsWith('loading-loop.svg')) img.dataset.loadingStarted = now;
+            }
+        }
         clearTimeout(statusTimer);
         if (active) {
             pageLoading();
