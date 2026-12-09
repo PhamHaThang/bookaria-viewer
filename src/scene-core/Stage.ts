@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import type { ManifestPage } from '../shared/contracts/manifest.schema';
-import { createPageLighting } from '../shared/scene/page-lighting';
+import { attachStudioEnvironment, createPageLighting } from '../shared/scene/page-lighting';
 import {
     type ARContentVisibility,
     arContentVisibility,
@@ -24,6 +24,7 @@ export class Stage {
     readonly camera = new THREE.PerspectiveCamera(40, 1, 0.005, 10000);
     readonly anchor = new THREE.Group();
     private lighting = createPageLighting();
+    private disposeEnv: () => void;
     private controls: OrbitControls;
     private resizeObserver: ResizeObserver;
     private runtime: PageRuntime | null = null;
@@ -59,6 +60,7 @@ export class Stage {
         );
         this.scene.add(this.anchor);
         this.scene.add(this.lighting.group);
+        this.disposeEnv = attachStudioEnvironment(this.renderer, this.scene);
 
         this.resizeObserver = new ResizeObserver(() => this.resize());
         this.resizeObserver.observe(container);
@@ -251,6 +253,7 @@ export class Stage {
         this.controls.dispose();
 
         this.renderer.domElement.removeEventListener('webglcontextlost', this.contextLost);
+        this.disposeEnv();
         this.renderer.dispose();
         this.renderer.forceContextLoss();
         this.renderer.domElement.remove();
