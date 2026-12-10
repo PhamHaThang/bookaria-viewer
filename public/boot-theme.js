@@ -7,12 +7,12 @@ try {
     const meta = document.querySelector('meta[name="color-scheme"]');
     if (meta) meta.setAttribute('content', scheme);
     const themeColor = document.querySelector('meta[name="theme-color"]');
-    if (themeColor) themeColor.setAttribute('content', dark ? '#111113' : '#ffffff');
+    if (themeColor) themeColor.setAttribute('content', dark ? '#0f0f0f' : '#ffffff');
     document.documentElement.classList.toggle('dark', dark);
 } catch {
     const dark = matchMedia('(prefers-color-scheme: dark)').matches;
     const themeColor = document.querySelector('meta[name="theme-color"]');
-    if (themeColor) themeColor.setAttribute('content', dark ? '#111113' : '#ffffff');
+    if (themeColor) themeColor.setAttribute('content', dark ? '#0f0f0f' : '#ffffff');
     document.documentElement.classList.toggle('dark', dark);
 }
 

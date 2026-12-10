@@ -63,19 +63,19 @@
         --reader-safe-bottom: env(safe-area-inset-bottom, 0px);
         --reader-safe-left: env(safe-area-inset-left, 0px);
         --reader-safe-right: env(safe-area-inset-right, 0px);
-        --reader-bg: #fff;
-        --reader-surface: #fff;
-        --reader-ink: #1c2024;
+        --reader-bg: #ffffff;
+        --reader-surface: #ffffff;
+        --reader-ink: #242424;
         --reader-muted: #60646c;
-        --reader-line: #e0e1e6;
+        --reader-line: #e5e7eb;
         --reader-control-line: #858993;
-        --reader-hover: #f0f0f3;
-        --reader-primary: #000;
-        --reader-on-primary: #fff;
+        --reader-hover: #f3f4f6;
+        --reader-primary: #242424;
+        --reader-on-primary: #ffffff;
         --reader-success: var(--status-success-text);
         --reader-success-bg: var(--status-success-bg);
-        --reader-danger: #b42318;
-        --reader-danger-bg: #fff0ef;
+        --reader-danger: #c10007;
+        --reader-danger-bg: color-mix(in srgb, #e7000b 8%, var(--reader-surface));
         --reader-shadow: 0 8px 28px #0000000f;
         font-family: Inter, sans-serif;
         color: var(--reader-ink);
@@ -83,19 +83,19 @@
     }
     :root.dark {
         color-scheme: dark;
-        --reader-bg: #111113;
-        --reader-surface: #18191b;
-        --reader-ink: #edeef0;
-        --reader-muted: #b0b4ba;
-        --reader-line: #383a40;
+        --reader-bg: #0f0f0f;
+        --reader-surface: #1c1c1c;
+        --reader-ink: #f2f2f2;
+        --reader-muted: #9c9c9c;
+        --reader-line: #282828;
         --reader-control-line: #858585;
-        --reader-hover: #292a2e;
-        --reader-primary: #fff;
-        --reader-on-primary: #111113;
-        --reader-success: #74daa2;
-        --reader-success-bg: #142d20;
-        --reader-danger: #ffb3b7;
-        --reader-danger-bg: #391b1e;
+        --reader-hover: #2b2b2b;
+        --reader-primary: #e5e5e5;
+        --reader-on-primary: #171717;
+        --reader-success: #00d492;
+        --reader-success-bg: #002c22;
+        --reader-danger: #ff6467;
+        --reader-danger-bg: color-mix(in srgb, #ff6467 12%, var(--reader-surface));
         --reader-shadow: 0 8px 28px #00000030;
     }
 
