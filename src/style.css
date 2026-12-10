@@ -353,5 +353,13 @@ body:has(#main[data-entry="empty"]) > a[href="#start"] {
 
 [data-loading-completing] {
     opacity: 0;
+    will-change: opacity;
     transition: opacity 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    [data-loading-completing] > * {
+        transform: scale(0.985);
+        transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
 }
