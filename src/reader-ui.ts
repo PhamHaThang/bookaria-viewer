@@ -94,6 +94,7 @@ export function createReaderUI(choose: (index: number) => void) {
     const menu = element<HTMLDetailsElement>('reader-menu');
     let pageLoadingTimer: ReturnType<typeof setTimeout> | undefined;
     let loadingCompletion: (() => void) | undefined;
+    let loadingDoneCallbacks: Array<() => void> = [];
     function pageLoading(message?: string) {
         clearTimeout(pageLoadingTimer);
         element('page-loading').hidden = true;
@@ -105,11 +106,16 @@ export function createReaderUI(choose: (index: number) => void) {
             }, 250);
         }
     }
-    function loading(message?: string) {
+    function loading(message?: string, onDone?: () => void) {
         const active = message !== undefined;
         const host = element('reader-loading');
         if (!active) {
-            if (loadingCompletion || host.hidden) return;
+            if (host.hidden) {
+                onDone?.();
+                return;
+            }
+            if (onDone) loadingDoneCallbacks.push(onDone);
+            if (loadingCompletion) return;
             loadingCompletion = finishLoadingAnimation(host, () => {
                 loadingCompletion = undefined;
                 main.dataset.loading = 'false';
@@ -126,11 +132,15 @@ export function createReaderUI(choose: (index: number) => void) {
                     document
                         .querySelector<HTMLElement>('#viewport canvas')
                         ?.focus({ preventScroll: true });
+                const callbacks = loadingDoneCallbacks;
+                loadingDoneCallbacks = [];
+                for (const callback of callbacks) callback();
             });
             return;
         }
         loadingCompletion?.();
         loadingCompletion = undefined;
+        loadingDoneCallbacks = [];
         const wasHidden = host.hidden;
         main.dataset.loading = 'true';
         host.hidden = false;
@@ -437,6 +447,7 @@ export function createReaderUI(choose: (index: number) => void) {
     return {
         dispose() {
             loadingCompletion?.();
+            loadingDoneCallbacks = [];
             clearTimeout(statusTimer);
             clearTimeout(pageLoadingTimer);
         },

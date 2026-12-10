@@ -636,8 +636,6 @@ export class BookViewer {
                 }
             } else {
                 this.stage.setAR(null);
-                this.runtimeStarted = true;
-                this.runtime.start();
                 this.ui.readingHint(
                     [...(this.runtime.modelControls?.entries.values() || [])].some(
                         (entry) => entry.enabled,
@@ -648,7 +646,19 @@ export class BookViewer {
                 requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
             );
             if (sequence !== this.generation || abort.signal.aborted) return;
-            this.ui.loading();
+            const start3d = () => {
+                if (
+                    this.mode === 'ar' ||
+                    this.runtimeStarted ||
+                    !this.runtime ||
+                    sequence !== this.generation ||
+                    abort.signal.aborted
+                )
+                    return;
+                this.runtimeStarted = true;
+                this.runtime.start();
+            };
+            this.ui.loading(undefined, start3d);
             this.ui.pageLoading();
             this.controls();
             this.reply('started');

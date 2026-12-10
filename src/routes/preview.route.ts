@@ -15,6 +15,7 @@ export class PreviewRouteManager {
     private router: Router;
 
     private loadedToken: string | null = null;
+    private loadingToken: string | null = null;
     private request: AbortController | null = null;
     private expiryTimer: ReturnType<typeof setTimeout> | null = null;
     private availabilityTimer: ReturnType<typeof setInterval> | null = null;
@@ -68,10 +69,11 @@ export class PreviewRouteManager {
         if (this.loadedToken === token && this.viewer.getBook()) {
             return true;
         }
-        if (this.loadPromise) {
+        if (this.loadPromise && this.loadingToken === token) {
             return this.loadPromise;
         }
 
+        this.loadingToken = token;
         this.loadPromise = (async () => {
             this.request?.abort();
             const abort = new AbortController();
@@ -129,7 +131,10 @@ export class PreviewRouteManager {
                 get('retry').hidden = false;
                 return false;
             } finally {
-                if (this.request === abort) this.loadPromise = null;
+                if (this.request === abort) {
+                    this.loadPromise = null;
+                    this.loadingToken = null;
+                }
             }
         })();
 
@@ -144,6 +149,7 @@ export class PreviewRouteManager {
         this.request?.abort();
         this.request = null;
         this.loadPromise = null;
+        this.loadingToken = null;
         this.clearTimers();
         this.loadedToken = null;
         this.viewer.setPublicToken(null);
