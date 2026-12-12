@@ -13,6 +13,7 @@ import { previewGroupUrl } from '../shared/api';
 import type { Manifest, ManifestPage } from '../shared/contracts/manifest.schema';
 import type { WorkflowNavigation } from '../shared/contracts/scene.schema';
 import type { startReadingEvents } from '../shared/reading-events';
+import { resolveArTargetIndex } from './ar-target';
 
 export type Book = Pick<Manifest, 'title' | 'pages' | 'assets' | 'targetGroups' | 'credits'> &
     Partial<Pick<Manifest, 'bookId' | 'version' | 'workflowVariables'>>;
@@ -111,6 +112,11 @@ export class BookViewer {
 
     getCurrentIndex(): number {
         return this.index;
+    }
+
+    getPreferredArIndex(preferredIndex?: number): number {
+        if (!this.book) return -1;
+        return resolveArTargetIndex(this.book.pages, preferredIndex, this.index).target;
     }
 
     getMode(): '3d' | 'ar' {
@@ -494,6 +500,8 @@ export class BookViewer {
         if (this.mode === 'ar') {
             this.clearCamera();
             this.mode = '3d';
+            this.stage?.setAR(null);
+            this.ui.view('read');
         }
         if (this.callbacks.onPageChange) {
             this.callbacks.onPageChange(next);
@@ -556,18 +564,20 @@ export class BookViewer {
             abort.signal.throwIfAborted();
             this.viewport.hidden = false;
             if (!this.stage) this.stage = new Stage(this.viewport);
+            if (this.mode === 'ar' && page.marker.mode === 'NONE') {
+                this.clearCamera();
+                this.mode = '3d';
+                this.stage.setAR(null);
+                this.ui.view('read');
+                this.controls();
+                this.ui.loading('Đang tải nội dung trang…');
+                this.notice('Trang này không có marker; đang xem 3D.');
+            }
             if (this.mode === 'ar') {
                 await this.ensureCamera(page);
                 abort.signal.throwIfAborted();
                 this.ui.loading();
                 this.ui.pageLoading(`Đang tải nội dung trang ${next + 1}…`);
-            }
-            if (this.mode === 'ar' && page.marker.mode === 'NONE') {
-                this.clearCamera();
-                this.mode = '3d';
-                this.stage.setAR(null);
-                this.ui.loading('Đang tải nội dung trang…');
-                this.notice('Trang này không có marker; đang xem 3D.');
             }
             const created = await buildScene(
                 page,
@@ -751,10 +761,18 @@ export class BookViewer {
             return;
         }
         if (this.mode === 'ar' && this.tracker) {
-            if (preferredIndex !== undefined && preferredIndex !== this.index) {
-                const page = this.book.pages[preferredIndex];
+            if (preferredIndex !== undefined) {
+                const resolved = resolveArTargetIndex(this.book.pages, preferredIndex, this.index);
+                if (resolved.target < 0) return;
+                const page = this.book.pages[resolved.target];
                 if (page?.group !== undefined) this.tracker.prefer(page.group);
-                this.status(`Hướng camera vào trang ${preferredIndex + 1}.`);
+                if (resolved.skippedRequestedNone) {
+                    this.status(
+                        `Trang ${preferredIndex + 1} không có AR. Hướng camera vào trang ${resolved.target + 1} hoặc trang có marker khác.`,
+                    );
+                } else if (resolved.target !== this.index) {
+                    this.status(`Hướng camera vào trang ${resolved.target + 1}.`);
+                }
             }
             return;
         }
@@ -763,8 +781,8 @@ export class BookViewer {
             get('main').dataset.view !== 'camera-access' ||
             get('main').dataset.cameraPermission !== 'requesting'
         ) {
-            if (preferredIndex !== undefined && this.book.pages[preferredIndex])
-                this.index = preferredIndex;
+            const resolved = resolveArTargetIndex(this.book.pages, preferredIndex, this.index);
+            if (resolved.target >= 0) this.index = resolved.target;
             this.showCamera();
             return;
         }
@@ -773,18 +791,25 @@ export class BookViewer {
         this.ui.view('ar');
         this.notice('');
 
-        const target =
-            preferredIndex !== undefined && this.book.pages[preferredIndex]
-                ? preferredIndex
-                : this.book.pages[this.index]?.marker.mode === 'NONE'
-                  ? this.book.pages.findIndex((page) => page.marker.mode !== 'NONE')
-                  : this.index;
-
-        if (target < 0) {
+        const resolved = resolveArTargetIndex(this.book.pages, preferredIndex, this.index);
+        if (resolved.target < 0) {
             await this.showPage(0);
             return;
         }
-        await this.activate(target);
+        if (resolved.skippedRequestedNone && resolved.target !== preferredIndex) {
+            this.callbacks.onArPageDetected?.(resolved.target);
+        }
+        await this.activate(resolved.target);
+        if (
+            resolved.skippedRequestedNone &&
+            preferredIndex !== undefined &&
+            this.mode === 'ar' &&
+            !this.tracked
+        ) {
+            this.status(
+                `Trang ${preferredIndex + 1} không có AR. Hướng camera vào trang ${resolved.target + 1} hoặc trang có marker khác.`,
+            );
+        }
     }
 
     setMuted(value: boolean) {

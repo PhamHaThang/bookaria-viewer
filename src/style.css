@@ -216,6 +216,11 @@
     --reader-bottom-inset: max(8px, env(safe-area-inset-bottom));
     --scan-size: clamp(96px, min(68vw, 320px), calc(100dvh - 260px));
 }
+/* Avoid overlapping the status pill behind an active feedback banner. */
+#main:has(#feedback:not([hidden])) #reading-status {
+    opacity: 0;
+    pointer-events: none;
+}
 [data-view="ar"] .status-panel {
     @apply bottom-auto w-max max-w-[min(360px,calc(100%-48px))] rounded-[14px] border border-reader-line bg-reader-surface px-4 py-2.5 text-reader-ink shadow-sm;
     top: calc(50% + var(--scan-size) / 2 - 20px);

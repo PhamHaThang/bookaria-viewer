@@ -165,6 +165,7 @@ export function createReaderUI(choose: (index: number) => void) {
     let lastHighlighted = -1;
     let view: 'welcome' | 'read' | 'ar' | 'camera-access' = 'welcome';
     let statusTimer: ReturnType<typeof setTimeout> | undefined;
+    let noticeTimer: ReturnType<typeof setTimeout> | undefined;
     let introductoryHint = false;
     let timedStatus = false;
     function scheduleStatusDismiss() {
@@ -269,7 +270,7 @@ export function createReaderUI(choose: (index: number) => void) {
     const contents = () => {
         element('contents-hint').textContent =
             view === 'ar'
-                ? 'Chọn trang để ưu tiên nhận diện. Camera vẫn tiếp tục hoạt động.'
+                ? 'Chọn trang có AR để ưu tiên quét. Trang không có AR xem ở chế độ đọc.'
                 : `${bookPages.length} trang. Chọn trang bạn muốn đọc.`;
         dialog('contents-dialog');
         element('page-grid')
@@ -438,6 +439,13 @@ export function createReaderUI(choose: (index: number) => void) {
             ? `${index + 1}. ${page.title || 'Trang sách'}`
             : String(index + 1);
         button.append(image, label);
+        if (grid && page.marker.mode === 'NONE') {
+            const noAr = document.createElement('span');
+            noAr.className =
+                'hidden text-[10px] text-reader-muted group-data-[view=ar]/reader:block';
+            noAr.textContent = 'Không có AR';
+            button.append(noAr);
+        }
         button.addEventListener('click', () => {
             element<HTMLDialogElement>('contents-dialog').close();
             choose(index);
@@ -449,6 +457,7 @@ export function createReaderUI(choose: (index: number) => void) {
             loadingCompletion?.();
             loadingDoneCallbacks = [];
             clearTimeout(statusTimer);
+            clearTimeout(noticeTimer);
             clearTimeout(pageLoadingTimer);
         },
         get scanEntry() {
@@ -664,6 +673,7 @@ export function createReaderUI(choose: (index: number) => void) {
             scheduleStatusDismiss();
         },
         notice(message: string, options?: ReaderNoticeOptions) {
+            clearTimeout(noticeTimer);
             const feedback = readerFeedback(message, options);
             element('error').textContent = message;
             element('error').setAttribute('role', feedback.role);
@@ -674,6 +684,16 @@ export function createReaderUI(choose: (index: number) => void) {
             element('feedback-retry').hidden = !feedback.retry;
             element('feedback-retry').textContent =
                 main.dataset.ready === 'false' ? 'Thử tải lại' : 'Thử lại';
+            if (
+                feedback.visible &&
+                !feedback.retry &&
+                !feedback.media &&
+                options?.kind !== 'error'
+            ) {
+                noticeTimer = setTimeout(() => {
+                    element('feedback').hidden = true;
+                }, 4500);
+            }
         },
     };
 }

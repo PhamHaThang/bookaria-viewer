@@ -76,9 +76,10 @@ const viewer = new BookViewer({
     onCameraAccessAllow: () => {
         const slug = publishedManager.getLoadedSlug();
         const token = previewManager.getLoadedToken();
-        if (slug) void router.replace(routePaths.publishedAr(slug, viewer.getCurrentIndex() + 1));
-        else if (token)
-            void router.replace(routePaths.previewAr(token, viewer.getCurrentIndex() + 1));
+        const arIndex = viewer.getPreferredArIndex();
+        const pageNo = arIndex >= 0 ? arIndex + 1 : undefined;
+        if (slug) void router.replace(routePaths.publishedAr(slug, pageNo));
+        else if (token) void router.replace(routePaths.previewAr(token, pageNo));
     },
 
     onCameraAccessBack: () => {
