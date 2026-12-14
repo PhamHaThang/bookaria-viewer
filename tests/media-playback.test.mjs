@@ -228,7 +228,8 @@ test('late priming completion cannot pause narration after a page takes over the
             instance = this;
         }
         play() {
-            if (this.src.startsWith('data:')) return new Promise((resolve) => (complete = resolve));
+            if (this.src.startsWith('blob:') || this.src.startsWith('data:'))
+                return new Promise((resolve) => (complete = resolve));
             return super.play();
         }
     }
