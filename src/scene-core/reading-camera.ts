@@ -75,7 +75,7 @@ export function fitReadingCamera(
     distance = Math.max(distance, radius * 1.05, 0.15);
     camera.position.copy(target).addScaledVector(axis, distance);
     camera.lookAt(target);
-    camera.near = Math.max(radius / 2000, 0.00001);
+    camera.near = Math.max(radius / 200, 0.01);
     camera.far = Math.max(distance + radius * 50, 100);
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld(true);
