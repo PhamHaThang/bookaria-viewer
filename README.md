@@ -65,7 +65,7 @@ Viewer giữ file ảnh/model đã tải trong RAM của phiên sách: tối đa
 
 Cache giúp trang cũ hoặc các trang dùng chung tài nguyên không phải tải lại file. Mỗi trang vẫn tạo và giải phóng texture/model riêng, nên vẫn cần thời gian giải mã và chuẩn bị GPU. Video/audio, API và PDF không đi qua cache này; Viewer không tự tải toàn bộ sách trong nền.
 
-Dữ liệu được giữ khi về bìa cùng sách, xóa khi nạp snapshot/phiên bản mới, sách không còn khả dụng, preview hết hạn hoặc rời trang Viewer. Không dùng localStorage, IndexedDB hoặc service worker để lưu file sách.
+Dữ liệu được giữ khi về bìa cùng sách, xóa khi nạp snapshot/phiên bản mới, sách không còn khả dụng, preview hết hạn hoặc rời trang Viewer. Bộ nhớ RAM này không dùng localStorage hoặc IndexedDB để lưu file sách. Việc lưu sách để đọc ngoại tuyến do PWA đảm nhiệm bằng service worker và Cache Storage riêng, xem mục "PWA và đọc ngoại tuyến".
 
 ## Kiểm tra và build
 
@@ -82,6 +82,18 @@ pnpm build
 Thử thủ công trên máy tính và điện thoại: mở sách, chuyển trang, quay về bìa, đổi sáng/tối, thử âm thanh; sau đó thử cấp quyền/từ chối camera và nhận diện marker. Kiểm tra cả trường hợp mất dấu và đưa camera trở lại. AR cần nghiệm thu trên thiết bị thật, đặc biệt iPhone/Android.
 
 Bộ kiểm thử AR bằng MindAR thật và quy trình nghiệm thu: [Kiểm thử AR](docs/AR-TESTING.md). Chạy bằng `pnpm test:ar`; cần Chrome và bộ marker seed của backend, không cần backend đang chạy.
+
+## PWA và đọc ngoại tuyến
+
+Viewer có `public/manifest.webmanifest` (chế độ `standalone`, biểu tượng 192/512 px và maskable) nên có thể cài lên màn hình chính. Service worker do `scripts/pwa-sw-plugin.ts` sinh khi build, gồm ba vùng bộ nhớ đệm:
+
+- **Vỏ ứng dụng** (`bookaria-shell-*`): HTML, JS, CSS, phông, thư viện `vendor` được tải sẵn khi cài.
+- **Media** (`bookaria-media-v1`): ảnh, mô hình, âm thanh, dữ liệu marker `.mind` của sách đã chọn lưu ngoại tuyến; tối đa 350 mục, chỉ nhận từ máy chủ media tin cậy.
+- **API công khai** (`bookaria-api-v1`): thông tin và manifest của sách đã xuất bản.
+
+Tủ sách (`src/pwa/bookshelf.ts`) ghi nhớ tối đa 24 sách đã mở trong `localStorage` (khóa `bookaria.bookshelf.v1`) và cờ "đã lưu ngoại tuyến". Người đọc có thể lưu, xóa từng sách và xem dung lượng đã dùng. Vì dữ liệu marker nằm trong bộ lưu ngoại tuyến nên có thể quét AR không cần mạng sau khi sách đã được lưu; camera vẫn cần HTTPS.
+
+Các đường dẫn `/preview` và `/embed` bỏ qua service worker để luôn nhận nội dung mới nhất từ Studio. Mã nguồn: `src/pwa/`.
 
 ## Mã nguồn và đồng bộ
 
@@ -130,4 +142,4 @@ của trình duyệt; kiểm tra trạng thái sách và API preview vẫn dùng
 - Dùng `Cache-Control: no-store` cho HTML/API, `Referrer-Policy: no-referrer` và `X-Robots-Tag: noindex, nofollow`, tương tự cấu hình dev.
 - Tài nguyên ảnh, mô hình, media và marker phải tải được từ trình duyệt với CORS phù hợp. Chứng chỉ SSL phát triển không dùng cho production.
 
-Viewer không có service worker hoặc chế độ offline; cần kết nối để tải sách và kiểm tra trạng thái liên kết. Không commit `.env`, chứng chỉ riêng, `node_modules/` hoặc `dist/`.
+Viewer là PWA (xem mục "PWA và đọc ngoại tuyến"): lần đầu cần kết nối để tải sách; sách đã lưu ngoại tuyến đọc được khi không có mạng. Bản xem trước (`/preview`) và bản nhúng (`/embed`) luôn cần kết nối. Không commit `.env`, chứng chỉ riêng, `node_modules/` hoặc `dist/`.
