@@ -61,7 +61,7 @@ export function isPublishedNavigationPath(pathname) {
 export function classifyRequest(input) {
     const method = (input.method || 'GET').toUpperCase();
     if (method !== 'GET') return 'network-only';
-    if (input.hasAuth || input.hasRange) return 'network-only';
+    if (input.hasAuth) return 'network-only';
 
     let parsed;
     try {
@@ -93,17 +93,21 @@ export function classifyRequest(input) {
         return 'network-only';
     }
 
+    // Immutable published R2 media assets (never presigned/query URLs).
+    // Allow Range requests so <audio>/<video> elements can play and seek offline from cache.
+    if (!sameOrigin && isTrustedMediaHost(parsed.hostname) && parsed.search === '') {
+        return 'media-cache-first';
+    }
+
+    // Keep all non-media Range requests network-only.
+    if (input.hasRange) return 'network-only';
+
     // Public published book catalog & metadata API: network-first with offline fallback.
     if (PUBLIC_BOOK_API_RE.test(pathname) && parsed.search === '') {
         return 'api-network-first';
     }
     if (PUBLIC_BOOKS_LIST_RE.test(pathname)) {
         return 'api-network-first';
-    }
-
-    // Immutable published R2 media assets (never presigned/query URLs).
-    if (!sameOrigin && isTrustedMediaHost(parsed.hostname) && parsed.search === '') {
-        return 'media-cache-first';
     }
 
     // In Vite dev mode, never cache same-origin app shell or navigations so HMR stays fresh.
@@ -123,4 +127,39 @@ export function classifyRequest(input) {
     }
 
     return 'network-only';
+}
+
+/**
+ * Parse a single HTTP byte-range header (RFC 9110) against a known body length.
+ * Returns null when the header is missing or unsupported (e.g. multipart ranges)
+ * so callers can safely fall back to serving the full cached 200 response.
+ * @param {string | null | undefined} rangeHeader
+ * @param {number} totalBytes
+ * @returns {{ ok: true, start: number, end: number } | { ok: false } | null}
+ */
+export function parseByteRange(rangeHeader, totalBytes) {
+    if (!rangeHeader || !Number.isSafeInteger(totalBytes) || totalBytes < 0) return null;
+    const match = /^bytes=(\d*)-(\d*)$/i.exec(rangeHeader.trim());
+    if (!match) return null;
+
+    const [, startRaw, endRaw] = match;
+    if (startRaw === '' && endRaw === '') return null;
+    if (totalBytes === 0) return { ok: false };
+
+    if (startRaw === '') {
+        const suffix = Number(endRaw);
+        if (!Number.isSafeInteger(suffix) || suffix <= 0) return { ok: false };
+        return { ok: true, start: Math.max(0, totalBytes - suffix), end: totalBytes - 1 };
+    }
+
+    const start = Number(startRaw);
+    if (!Number.isSafeInteger(start) || start >= totalBytes) return { ok: false };
+
+    if (endRaw === '') {
+        return { ok: true, start, end: totalBytes - 1 };
+    }
+
+    const requestedEnd = Number(endRaw);
+    if (!Number.isSafeInteger(requestedEnd) || requestedEnd < start) return { ok: false };
+    return { ok: true, start, end: Math.min(requestedEnd, totalBytes - 1) };
 }

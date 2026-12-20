@@ -100,6 +100,46 @@ async function handleApiNetworkFirst(request) {
     }
 }
 
+async function buildMediaRangeResponse(cached, rangeHeader) {
+    const headers = new Headers(cached.headers);
+    headers.delete('content-encoding');
+    const blob = await cached.blob();
+    const total = blob.size;
+    const range = parseByteRange(rangeHeader, total);
+
+    if (range === null) {
+        headers.set('accept-ranges', 'bytes');
+        headers.set('content-length', String(total));
+        return new Response(blob, {
+            status: cached.status,
+            statusText: cached.statusText,
+            headers,
+        });
+    }
+
+    if (!range.ok) {
+        return new Response(null, {
+            status: 416,
+            statusText: 'Range Not Satisfiable',
+            headers: {
+                'accept-ranges': 'bytes',
+                'content-range': `bytes */${total}`,
+            },
+        });
+    }
+
+    const slice = blob.slice(range.start, range.end + 1, headers.get('content-type') || blob.type);
+    headers.set('accept-ranges', 'bytes');
+    headers.set('content-range', `bytes ${range.start}-${range.end}/${total}`);
+    headers.set('content-length', String(range.end - range.start + 1));
+
+    return new Response(slice, {
+        status: 206,
+        statusText: 'Partial Content',
+        headers,
+    });
+}
+
 async function handleMediaCacheFirst(request, clientId) {
     if (clientId) {
         const client = await self.clients.get(clientId);
@@ -117,7 +157,13 @@ async function handleMediaCacheFirst(request, clientId) {
     const cache = await caches.open(MEDIA_CACHE_NAME);
     const cacheKey = request.url;
     const cached = await cache.match(cacheKey);
-    if (cached) return cached;
+    if (cached) {
+        const rangeHeader = request.headers.get('range');
+        if (rangeHeader) {
+            return buildMediaRangeResponse(cached, rangeHeader);
+        }
+        return cached;
+    }
 
     const response = await fetch(request);
     if (response.status === 200 && (response.type === 'cors' || response.type === 'basic')) {

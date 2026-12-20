@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
+import vm from 'node:vm';
 import {
     clearAllOfflineFlags,
     loadBookshelf,
@@ -15,7 +16,7 @@ import {
     getPwaStorageStats,
 } from '../src/pwa/offline-book.ts';
 import { parseBookariaQrPath } from '../src/pwa/qr-scanner.ts';
-import { classifyRequest, isBypassRoutePath } from '../src/pwa/sw-policy.mjs';
+import { classifyRequest, isBypassRoutePath, parseByteRange } from '../src/pwa/sw-policy.mjs';
 
 const ORIGIN = 'https://bookaria-viewer.pages.dev';
 
@@ -96,9 +97,25 @@ test('PWA SW policy uses network-first for public book API and cache-first for i
         }),
         'media-cache-first',
     );
+    assert.equal(
+        classifyRequest({
+            url: 'https://media.bookaria.id.vn/books/abc/v1/audio.mp3',
+            origin: ORIGIN,
+            hasRange: true,
+        }),
+        'media-cache-first',
+    );
+    assert.equal(
+        classifyRequest({
+            url: 'https://media.bookaria.id.vn/books/abc/v1/clip.mp4',
+            origin: ORIGIN,
+            hasRange: true,
+        }),
+        'media-cache-first',
+    );
 });
 
-test('PWA SW policy strictly bypasses previews, embeds, signed URLs, POST telemetry, Range, and /sw.js', () => {
+test('PWA SW policy strictly bypasses previews, embeds, signed URLs, POST telemetry, non-media Range, and /sw.js', () => {
     const networkOnlyCases = [
         { url: `${ORIGIN}/sw.js` },
         { url: `${ORIGIN}/preview/abc123`, mode: 'navigate' },
@@ -116,7 +133,15 @@ test('PWA SW policy strictly bypasses previews, embeds, signed URLs, POST teleme
             method: 'POST',
         },
         {
-            url: 'https://media.bookaria.id.vn/books/abc/v1/audio.mp3',
+            url: 'https://bookaria-backend.up.railway.app/api/v1/public/books/he-mat-troi',
+            hasRange: true,
+        },
+        {
+            url: `${ORIGIN}/assets/index-abc123.js`,
+            hasRange: true,
+        },
+        {
+            url: 'https://media.bookaria.id.vn/books/abc/v1/audio.mp3?X-Amz-Signature=deadbeef',
             hasRange: true,
         },
         {
@@ -401,4 +426,124 @@ test('clearBookCaches removes media and API caches while preserving shell cache 
     assert.equal(formatStorageBytes(0), '0 B');
     assert.equal(formatStorageBytes(512), '512 B');
     assert.equal(formatStorageBytes(1024 * 1024 * 12.5), '12,5 MB');
+});
+
+test('parseByteRange handles open, bounded, suffix, clamped, unsatisfiable, and unsupported ranges', () => {
+    assert.deepEqual(parseByteRange('bytes=0-', 10), { ok: true, start: 0, end: 9 });
+    assert.deepEqual(parseByteRange('bytes=2-5', 10), { ok: true, start: 2, end: 5 });
+    assert.deepEqual(parseByteRange('bytes=4-99', 10), { ok: true, start: 4, end: 9 });
+    assert.deepEqual(parseByteRange('bytes=-3', 10), { ok: true, start: 7, end: 9 });
+    assert.deepEqual(parseByteRange('bytes=-50', 10), { ok: true, start: 0, end: 9 });
+    assert.deepEqual(parseByteRange('bytes=10-', 10), { ok: false });
+    assert.deepEqual(parseByteRange('bytes=5-2', 10), { ok: false });
+    assert.deepEqual(parseByteRange('bytes=0-1', 0), { ok: false });
+    assert.deepEqual(parseByteRange('bytes=-0', 10), { ok: false });
+    assert.equal(parseByteRange('bytes=-', 10), null);
+    assert.equal(parseByteRange('bytes=0-1, 3-4', 10), null);
+    assert.equal(parseByteRange('items=0-1', 10), null);
+    assert.equal(parseByteRange(null, 10), null);
+});
+
+test('service worker serves offline cached audio/video Range requests as 206 Partial Content', async () => {
+    const policyPath = path.resolve(import.meta.dirname, '../src/pwa/sw-policy.mjs');
+    const runtimePath = path.resolve(import.meta.dirname, '../src/pwa/sw-runtime.js');
+    const policySource = fs
+        .readFileSync(policyPath, 'utf8')
+        .replace(/^export\s+(?=(?:const|function)\b)/gm, '');
+    const runtimeSource = fs
+        .readFileSync(runtimePath, 'utf8')
+        .replace('__BOOKARIA_SW_VERSION__', '"test-v1"')
+        .replace('__BOOKARIA_PRECACHE_URLS__', '[]');
+
+    const audioUrl = 'https://media.bookaria.id.vn/books/b1/v1/narration.mp3';
+    const fullBytes = new Uint8Array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    const store = new Map([
+        [
+            audioUrl,
+            new Response(fullBytes, {
+                status: 200,
+                headers: {
+                    'content-type': 'audio/mpeg',
+                    'content-length': String(fullBytes.byteLength),
+                    'content-encoding': 'identity',
+                },
+            }),
+        ],
+    ]);
+
+    const listeners = new Map();
+    let networkCalls = 0;
+    const context = {
+        URL,
+        Request,
+        Response,
+        Headers,
+        caches: {
+            open: async () => ({
+                match: async (key) => store.get(typeof key === 'string' ? key : key.url)?.clone(),
+                put: async (key, value) =>
+                    store.set(typeof key === 'string' ? key : key.url, value),
+                keys: async () => [...store.keys()],
+                delete: async (key) => store.delete(key),
+            }),
+            keys: async () => ['bookaria-media-v1'],
+            delete: async () => true,
+        },
+        fetch: async () => {
+            networkCalls++;
+            throw new Error('offline');
+        },
+        self: {
+            location: { origin: ORIGIN },
+            clients: { get: async () => null, claim: async () => {} },
+            skipWaiting: async () => {},
+            addEventListener: (type, fn) => listeners.set(type, fn),
+        },
+    };
+    vm.runInNewContext(`${policySource}\n${runtimeSource}`, context);
+    const fetchHandler = listeners.get('fetch');
+    assert.equal(typeof fetchHandler, 'function');
+
+    const dispatch = async (req) => {
+        let responded;
+        fetchHandler({
+            request: req,
+            clientId: '',
+            respondWith: (promise) => {
+                responded = promise;
+            },
+        });
+        assert.ok(responded, 'Expected service worker to intercept media request');
+        return responded;
+    };
+
+    // Open-ended initial range sent by <audio>
+    const openRes = await dispatch(new Request(audioUrl, { headers: { range: 'bytes=0-' } }));
+    assert.equal(openRes.status, 206);
+    assert.equal(openRes.headers.get('content-range'), 'bytes 0-9/10');
+    assert.equal(openRes.headers.get('content-length'), '10');
+    assert.equal(openRes.headers.get('accept-ranges'), 'bytes');
+    assert.equal(openRes.headers.get('content-type'), 'audio/mpeg');
+    assert.equal(openRes.headers.get('content-encoding'), null);
+    assert.deepEqual([...new Uint8Array(await openRes.arrayBuffer())], [...fullBytes]);
+
+    // Bounded range used when seeking
+    const sliceRes = await dispatch(new Request(audioUrl, { headers: { range: 'bytes=3-6' } }));
+    assert.equal(sliceRes.status, 206);
+    assert.equal(sliceRes.headers.get('content-range'), 'bytes 3-6/10');
+    assert.equal(sliceRes.headers.get('content-length'), '4');
+    assert.deepEqual([...new Uint8Array(await sliceRes.arrayBuffer())], [3, 4, 5, 6]);
+
+    // Unsatisfiable range returns 416
+    const badRes = await dispatch(new Request(audioUrl, { headers: { range: 'bytes=50-' } }));
+    assert.equal(badRes.status, 416);
+    assert.equal(badRes.headers.get('content-range'), 'bytes */10');
+
+    // No-Range request still returns cached 200 directly
+    const fullRes = await dispatch(new Request(audioUrl));
+    assert.equal(fullRes.status, 200);
+    assert.deepEqual([...new Uint8Array(await fullRes.arrayBuffer())], [...fullBytes]);
+
+    // Zero network calls made for any cached audio request
+    assert.equal(networkCalls, 0);
 });

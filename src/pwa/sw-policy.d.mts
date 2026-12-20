@@ -24,3 +24,9 @@ export declare function classifyRequest(input: {
     clientPathname?: string | null;
     isDev?: boolean;
 }): FetchStrategy;
+
+export declare type ParsedByteRange = { ok: true; start: number; end: number } | { ok: false };
+export declare function parseByteRange(
+    rangeHeader: string | null | undefined,
+    totalBytes: number,
+): ParsedByteRange | null;
